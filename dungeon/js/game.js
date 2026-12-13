@@ -921,6 +921,7 @@
     const SV = D.SHOP;
     const deadN = run.order.filter((c) => P(c).dead).length;
     const hurtN = run.order.filter((c) => alive(c) && P(c).hp < maxHp(c)).length;
+    const aliveN = run.order.filter((c) => alive(c) && P(c).sp < D.RULES.spMax).length;
     const html = `
       <div class="shop-main" data-drag-scroll>
         <span class="label">SHOP · 층 ${run.floor} · 보스 앞 마지막 칸</span>
@@ -947,6 +948,7 @@
         <button class="svc" data-a="heal" ${hurtN ? '' : 'disabled'}><b>지정 대상 치료</b><span class="price">${SV.healOne}<i>안</i></span><small>한 명 HP 최대치까지 · 부상 ${hurtN}명</small></button>
         <button class="svc" data-a="healall" ${hurtN ? '' : 'disabled'}><b>전체 치료</b><span class="price">${SV.healAll}<i>안</i></span><small>생존 아군 전원 HP 최대치</small></button>
         <button class="svc" data-a="revive" ${deadN ? '' : 'disabled'}><b>죽은 아군 부활</b><span class="price">${SV.revive}<i>안</i></span><small>사망 ${deadN}명 · HP 최대치로</small></button>
+        <button class="svc" data-a="sprec" ${(sh.spBuys || 0) < SV.spRec.limit && aliveN ? '' : 'disabled'}><b>SP 회복 (1인)</b><span class="price">${SV.spRec.cost}<i>안</i></span><small>SP +${SV.spRec.amount} · 이 상점 ${Math.max(0, SV.spRec.limit - (sh.spBuys || 0))} / ${SV.spRec.limit}회 남음</small></button>
         <div class="shopkeeper">— 거울 너머에서도 장사는 계속됩니다. 남은 안은 이 층을 나가도 그대로예요.</div>
         <div class="partybar" id="partybar" style="grid-template-columns:repeat(2,minmax(0,1fr));padding:0"></div>
       </aside>`;
@@ -960,6 +962,7 @@
         if (a === 'heal') shopHeal();
         if (a === 'healall') { if (!pay(SV.healAll)) return; run.order.filter(alive).forEach((c) => (P(c).hp = maxHp(c))); save(); toast('생존 아군 전원을 치료했습니다.', 'gold'); renderShop(); }
         if (a === 'revive') shopRevive();
+        if (a === 'sprec') shopSpRec(sh);
         if (a === 'swap') shopSwap();
         if (a === 'ego') shopEgo();
       });
@@ -1005,6 +1008,15 @@
   async function shopHeal() {
     const cid = await pickChar('치료할 수감자', (c) => alive(c) && P(c).hp < maxHp(c)); if (!cid) return;
     if (!pay(D.SHOP.healOne)) return; P(cid).hp = maxHp(cid); save(); toast(`${CH[cid].name} 치료 완료`, 'gold'); renderShop();
+  }
+  async function shopSpRec(sh) {
+    const R = D.SHOP.spRec;
+    if ((sh.spBuys || 0) >= R.limit) return toast('이 상점에서는 SP 회복을 더 살 수 없습니다.', 'warn');
+    const cid = await pickChar('SP를 채울 수감자', (c) => alive(c) && P(c).sp < D.RULES.spMax, (c) => `SP ${P(c).sp > 0 ? '+' : ''}${P(c).sp}`); if (!cid) return;
+    if (!pay(R.cost)) return;
+    P(cid).sp = clamp(P(cid).sp + R.amount, D.RULES.spMin, D.RULES.spMax);
+    sh.spBuys = (sh.spBuys || 0) + 1; save();
+    toast(`${CH[cid].name} SP +${R.amount} (${sh.spBuys}/${R.limit})`, 'gold'); renderShop();
   }
   async function shopRevive() {
     const cid = await pickChar('부활할 수감자', (c) => P(c).dead, (c) => (P(c).dead ? '사망' : '생존')); if (!cid) return;

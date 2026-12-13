@@ -1034,7 +1034,7 @@
     const d = e.target.closest('[data-aid]'), pt = e.target.closest('[data-part]'), fg = e.target.closest('[data-fig^="e:"]');
     const cd = e.target.closest('[data-card]'), mc = e.target.closest('[data-mcard]'), fa = e.target.closest('[data-fig^="a:"]');
     if (d) { if (hoverAid !== d.dataset.aid) { hoverAid = d.dataset.aid; drawArrows(); } showFore(actBy(d.dataset.aid)); return; }
-    if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); const chk = egoCheck(cid, skillOf(cid, slot)); X.toast(`${skillOf(cid, slot).name} — ${chk.why.join(' · ')}`, 'warn'); showCard(cid, slot); return; }
+    if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); showCard(cid, slot); return; } // 사용 불가: 경고창 대신 카드 상세에 '사용 불가' 사유 표시
     if (cd) { const [cid, slot] = cd.dataset.card.split('|'); showCard(cid, slot); return; }
     if (mc) { showMgr(mc.dataset.mcard); return; }
     if (pt) { const [uid, pid] = pt.dataset.part.split('|'); showForePart(uid, pid); return; }
@@ -1071,7 +1071,7 @@
     const et = e.target.closest('[data-egotab]'); if (et) { const c = et.dataset.egotab; if (egoTab.has(c)) egoTab.delete(c); else egoTab.add(c); if (sel && sel.cid === c) sel = null; sfx('ui'); paintHands(); return; }
     const un = e.target.closest('[data-unplan]'); if (un) { delete T().plans[un.dataset.unplan]; X.save(); paintAll(); return; }
     const cd = e.target.closest('[data-card]');
-    if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); const chk = egoCheck(cid, skillOf(cid, slot)); X.toast(`${skillOf(cid, slot).name} — ${chk.why.join(' · ')}`, 'warn'); showCard(cid, slot); return; }
+    if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); showCard(cid, slot); return; } // 사용 불가: 경고창 대신 카드 상세에 '사용 불가' 사유 표시
     if (cd) { const [cid, slot] = cd.dataset.card.split('|'); sel = sel && sel.cid === cid && sel.slot === slot ? null : { cid, slot }; selM = null; sfx('ui'); paintAll(); return; }
     const ad = e.target.closest('[data-adie]');
     if (ad) { const cid = ad.dataset.adie; if (canAct(cid)) { sel = sel && sel.cid === cid ? null : { cid, slot: (T().plans[cid] || {}).slot || T().al[cid].hand[0] }; paintAll(); } return; }

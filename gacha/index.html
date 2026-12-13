@@ -643,16 +643,16 @@ const GRADES = {
   ego: {label:'E.G.O.', name:'E.G.O.', w:1, color:'var(--ego)', hex:'#F28A24', rank:3},
 };
 const GORDER = ['g1','g2','g3','ego'];
-const BANNER_COLOR = {standard:'#B08D57', season:'#C9A86A', event:'#2E9A62'};
+const BANNER_COLOR = {standard:'#B08D57', season:'#A9AFB8', event:'#2E9A62'}; // SEASON 배너 = 실버 그레이 (배너 색 전용)
 /* 끈 항목 · 미출시 항목은 어디에도 보이지 않음.
    DB에 '카탈로그 동기화'를 아직 안 눌렀어도 숨겨지도록 catalog.js의 표시와 이름으로도 함께 확인 */
-const UNRELEASED_NAMES = ['케이크 둘','고이는 빗물','괴사된 과사','뒤척임','번아웃','복사본','목도','나비몰기','금타레'];
+const UNRELEASED_NAMES = ['케이크 둘','괴사된 과사','뒤척임','복사본','나비몰기','금타레'];
 let _unrelIds=null;
 function unrelIds(){ if(!_unrelIds) _unrelIds=new Set((window.LC_CATALOG||[]).filter(x=>x.unreleased).map(x=>x.id)); return _unrelIds; }
 const hiddenItem = it => !!(it && (it.off || it.unreleased || unrelIds().has(it.id) || (it.grade==='ego' && UNRELEASED_NAMES.includes(String(it.name||'').trim()))));
 /* SEASON 거울은 그 시즌 ɵɵɵ 인격(메인)의 캐릭터 컬러로 */
 function seasonHero(){ return featuredFor('season').filter(i=>i.grade==='g3').sort((a,b)=>(a.created||0)-(b.created||0))[0]||null; }
-function bannerCol(k){ if(k==='season'){ const h=seasonHero(); if(h&&CH[h.char]) return CH[h.char].ui; } return BANNER_COLOR[k]; }
+function bannerCol(k){ return BANNER_COLOR[k]; }   // SEASON 배너도 실버 그레이 (캐릭터 컬러 사용 안 함)
 
 const DEFAULT_CFG = structuredClone(window.LC_DEFAULT_CFG);
 

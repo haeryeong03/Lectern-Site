@@ -12,6 +12,9 @@
     if(!t){ try{ t=JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme; }catch(e){} }
     document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="../lc-bridge.js"></script>
 <style>
 :root{
@@ -87,6 +90,9 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 .card .st{margin-top:auto;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink3)}
 .card.ready .st{color:var(--green)}
 
+.sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.sh-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line2)}
+.sh-row b{font-family:var(--mono);font-weight:500;color:var(--gold)}
 .foot{font-size:11px;color:var(--ink3);text-align:center;margin-top:26px;letter-spacing:.04em;line-height:1.7}
 
 /* 플레이 */
@@ -293,6 +299,11 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
     <div class="panel">
       <div class="label">RANDOM</div>
       <button class="cta" id="btnRandom">무작위로 시작</button>
+    </div>
+
+    <div class="panel">
+      <div class="label">HELD · 보유 파편 <span id="shardSrc" style="float:right;letter-spacing:.08em"></span></div>
+      <div class="sh-grid" id="shardGrid"></div>
     </div>
 
     <div class="list-head"><b>지정 플레이</b><span>보상 없음 · 횟수 무관</span></div>
@@ -1219,12 +1230,69 @@ const GAMES = [
 ];
 
 /* 파편을 받는 캐릭터 (원본 캐릭터 기준, 셰르 관리자 계정 제외) */
+// 파편 보상 대상 = PL 캐릭터 10명 (NPC 제외). 셰르(no10) 포함
 const SHARD_CHARS = [
   {id:'no01', name:'몽현'}, {id:'no02', name:'클라라'}, {id:'no03', name:'주제 사라마구'},
-  {id:'no04', name:'나나시 마구라'}, {id:'no05', name:'생 제르맹'}, {id:'no06', name:'백령'},
-  {id:'no07', name:'캡틴 재스'}, {id:'no08', name:'핀헤드'}, {id:'no09', name:'예브게니 오네긴'},
+  {id:'no04', name:'나나시 마구라'}, {id:'no06', name:'백령'}, {id:'no07', name:'캡틴 재스'},
+  {id:'no08', name:'핀헤드'}, {id:'no09', name:'예브게니 오네긴'}, {id:'no10', name:'셰르'},
   {id:'no11', name:'알름'},
 ];
+
+/* ---------- 보유 파편 (실시간) ----------
+   - 셰르 계정(users/{uid}/chars/no10): 셰르 공식 기록 gacha/official/shards 에 바로 더함
+   - 그 밖의 계정 · 로그인 전: 이 브라우저에만 기록 */
+const FB_CONFIG = {   // gacha/ 와 같은 프로젝트 (로그인 공유)
+  apiKey: "AIzaSyARSLd9Xs7s98PTf6ht5gVtJM2OBe3Sobw",
+  authDomain: "lectern-company.firebaseapp.com",
+  databaseURL: "https://lectern-company-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "lectern-company",
+  appId: "1:719328977812:web:5159887c26083d2c6fa581",
+};
+const FBS = { on:false, uid:null, sher:false, ref:null, cb:null, shards:{} };
+function fbInit(){
+  try { if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG); } catch (e) { return; }
+  FBS.on = true;
+  firebase.auth().onAuthStateChanged(async u => {
+    if (FBS.ref && FBS.cb) FBS.ref.off('value', FBS.cb);
+    FBS.ref = null; FBS.cb = null; FBS.uid = u ? u.uid : null; FBS.sher = false;
+    if (!u){ FBS.shards = localShards(); renderShardPanel(); return; }
+    try {
+      const snap = await firebase.database().ref('users/' + u.uid + '/chars/no10').once('value');
+      FBS.sher = snap.val() === true;
+    } catch (e) { FBS.sher = false; }
+    if (FBS.sher){
+      FBS.ref = firebase.database().ref('gacha/official/shards');
+      FBS.cb = snap => { FBS.shards = snap.val() || {}; renderShardPanel(); };
+      FBS.ref.on('value', FBS.cb);
+    } else {
+      FBS.shards = localShards(); renderShardPanel();
+    }
+  });
+}
+function localShards(){ return loadStore().shards || {}; }
+function heldShards(){ return FBS.sher ? FBS.shards : localShards(); }
+function grantShards(got){
+  if (FBS.sher && FBS.on){
+    // 셰르 공식 기록에 바로 더함 (트랜잭션 · 실시간 목록에 바로 반영)
+    firebase.database().ref('gacha/official/shards').transaction(cur => {
+      const next = { ...(cur || {}) };
+      Object.keys(got).forEach(id => { next[id] = (next[id] || 0) + got[id]; });
+      return next;
+    }).catch(() => toast('파편 기록에 실패했어요. 네트워크를 확인해 주세요.'));
+  } else {
+    const s = loadStore(), shards = { ...(s.shards || {}) };
+    Object.keys(got).forEach(id => { shards[id] = (shards[id] || 0) + got[id]; });
+    saveStore({ ...s, shards });
+    FBS.shards = shards;
+    renderShardPanel();
+  }
+}
+function renderShardPanel(){
+  const box = document.getElementById('shardGrid'); if (!box) return;
+  const h = heldShards();
+  document.getElementById('shardSrc').textContent = FBS.sher ? '셰르 공식 기록' : '이 브라우저 기록';
+  box.innerHTML = SHARD_CHARS.map(c => `<div class="sh-row"><span>${c.name}</span><b>${h[c.id] || 0}</b></div>`).join('');
+}
 
 /* ---------- 저장 (브라우저) ---------- */
 function kstDate(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
@@ -1242,9 +1310,7 @@ function drawShards(n){
     const c = SHARD_CHARS[Math.floor(Math.random() * SHARD_CHARS.length)];
     got[c.id] = (got[c.id] || 0) + 1;
   }
-  const s = loadStore(), shards = { ...(s.shards || {}) };
-  Object.keys(got).forEach(id => { shards[id] = (shards[id] || 0) + got[id]; });
-  saveStore({ ...s, shards });
+  grantShards(got);   // 보유 파편에 실시간 반영
   return SHARD_CHARS.filter(c => got[c.id]).map(c => ({ name: c.name, n: got[c.id] }));
 }
 
@@ -1398,6 +1464,8 @@ $('btnToHub').onclick = () => { renderHub(); show('hub'); };
 setMute(SND.muted);
 buildGameList();
 renderHub();
+renderShardPanel();
+fbInit();
 show('hub');
 </script>
 </body>
