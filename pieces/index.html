@@ -1299,6 +1299,15 @@ function renderShardPanel(){
   document.getElementById('shardSrc').textContent = src;
   box.innerHTML = SHARD_CHARS.map(c => `<div class="sh-row"><span>${c.name}</span><b>${off[c.id] || 0}${pend[c.id] ? ` <i>+${pend[c.id]} 대기</i>` : ''}</b></div>`).join('');
 }
+function kstDate(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
+function saveStore(s){ try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {} }
+function getUsedToday(){ const s = loadStore(); return s.day === kstDate() ? (s.used || 0) : 0; }
+function addUsedToday(){
+  const s = loadStore(), today = kstDate();
+  saveStore({ ...s, day: today, used: (s.day === today ? (s.used || 0) : 0) + 1 });
+}
+// 무작위 파편 5개: 캐릭터를 하나씩 무작위로 뽑아 개수를 쌓음 (임시 저장 — 실제 지급은 gacha 기록 연결 뒤)
 function drawShards(n){
   const got = {};
   for (let i = 0; i < n; i++){
