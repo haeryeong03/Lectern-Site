@@ -129,6 +129,21 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 .tm-dots i.PERFECT{background:var(--gold);border-color:var(--gold)}
 .tm-dots i.GOOD{background:var(--green);border-color:var(--green)}
 .tm-dots i.MISS{background:var(--red);border-color:var(--red)}
+/* 보상 창 */
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,9,8,.72);backdrop-filter:blur(3px);animation:mfade .3s var(--ease)}
+.modal[hidden]{display:none}
+.modal .box{position:relative;width:100%;max-width:380px;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--brass);padding:22px 22px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:mpop .45s var(--ease)}
+.modal .box::before{content:"";position:absolute;inset:4px;border:1px solid var(--line2);pointer-events:none}
+.modal .mk{font-family:var(--mono);font-size:10.5px;letter-spacing:.28em;color:var(--brass2)}
+.modal h2{font-family:var(--serif-kr);font-size:22px;margin:8px 0 14px;font-weight:700}
+.gain{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.gain-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg2);border:1px solid var(--line2);animation:mrow .4s var(--ease) both}
+.gain-row .who{font-family:var(--serif-kr);font-size:15px}
+.gain-row .n{font-family:var(--mono);font-size:14px;color:var(--gold)}
+.gain-row .n b{font-weight:500;color:var(--ink3);font-size:11px;margin-left:6px}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mrow{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -193,6 +208,14 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal" id="rewardModal" hidden>
+  <div class="box">
+    <div class="mk">FRAGMENT ACQUIRED</div>
+    <h2>파편 5개를 얻었어요</h2>
+    <div class="gain" id="gainList"></div>
+    <button class="cta" id="btnRewardOk">확인</button>
+  </div>
+</div>
 
 <script>
 /* =========================================================
@@ -314,6 +337,14 @@ const GAMES = [
   { id:'catch',  no:'08', name:'파편 줍기',      tag:'재미', ready:false, desc:'맞는 파편만 받아 냅니다.' },
 ];
 
+/* 파편을 받는 캐릭터 (원본 캐릭터 기준, 셰르 관리자 계정 제외) */
+const SHARD_CHARS = [
+  {id:'no01', name:'몽현'}, {id:'no02', name:'클라라'}, {id:'no03', name:'주제 사라마구'},
+  {id:'no04', name:'나나시 마구라'}, {id:'no05', name:'생 제르맹'}, {id:'no06', name:'백령'},
+  {id:'no07', name:'캡틴 재스'}, {id:'no08', name:'핀헤드'}, {id:'no09', name:'예브게니 오네긴'},
+  {id:'no11', name:'알름'},
+];
+
 /* ---------- 저장 (브라우저) ---------- */
 function kstDate(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
 function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
@@ -323,12 +354,24 @@ function addUsedToday(){
   const s = loadStore(), today = kstDate();
   saveStore({ ...s, day: today, used: (s.day === today ? (s.used || 0) : 0) + 1 });
 }
-function getShardStub(){ return loadStore().shardStub || 0; }
-function addShardStub(n){ const s = loadStore(); saveStore({ ...s, shardStub: (s.shardStub || 0) + n }); }
+// 무작위 파편 5개: 캐릭터를 하나씩 무작위로 뽑아 개수를 쌓음 (임시 저장 — 실제 지급은 gacha 기록 연결 뒤)
+function drawShards(n){
+  const got = {};
+  for (let i = 0; i < n; i++){
+    const c = SHARD_CHARS[Math.floor(Math.random() * SHARD_CHARS.length)];
+    got[c.id] = (got[c.id] || 0) + 1;
+  }
+  const s = loadStore(), shards = { ...(s.shards || {}) };
+  Object.keys(got).forEach(id => { shards[id] = (shards[id] || 0) + got[id]; });
+  saveStore({ ...s, shards });
+  return SHARD_CHARS.filter(c => got[c.id]).map(c => ({ name: c.name, n: got[c.id] }));
+}
 
 /* ---------- 화면 ---------- */
 const $ = id => document.getElementById(id);
-function show(id){ ['hub','play','result'].forEach(x => $(x).hidden = (x !== id)); window.scrollTo(0, 0); }
+function show(id){ ['hub','play','result'].forEach(x => $(x).hidden = (x !== id)); window.scrollTo(0, 0); if (id === 'hub') renderHub(); }
+// 로비에서 숨겨 둔 채 돌아와도 횟수가 어긋나지 않도록 허브가 보이는 동안 주기적으로 다시 그림
+setInterval(() => { if (!$('hub').hidden) renderHub(); }, 1000);
 function toast(msg){
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600);
@@ -400,9 +443,10 @@ function finish(cleared, timeout){
   const { mode } = current;
   let note;
   if (cleared && mode === 'random'){
-    addShardStub(REWARD_FRAGMENTS);
-    $('shardGet').textContent = `+ 파편 ${REWARD_FRAGMENTS}`;
-    note = '무작위 플레이를 클리어했어요. 파편은 캐릭터 기록에 더해집니다.';
+    const gained = drawShards(REWARD_FRAGMENTS);
+    $('shardGet').textContent = gained.map(g => `${g.name} +${g.n}`).join(' · ');
+    openReward(gained);
+    note = '무작위 플레이를 클리어했어요. 파편은 캐릭터 기록에 더해졌습니다.';
   } else {
     $('shardGet').textContent = '';
     if (cleared) note = '지정 플레이를 클리어했어요. 보상은 없습니다.';
@@ -416,10 +460,19 @@ function finish(cleared, timeout){
   $('resultText').className = 'res-title ' + (cleared ? 'clear' : 'fail');
   $('resultNote').textContent = note;
   show('result');
+  renderHub();
   current = null;
 }
 
 function giveUp(){ if (current) finish(false, false); }
+
+function openReward(gained){
+  $('gainList').innerHTML = gained.map((g, i) =>
+    `<div class="gain-row" style="animation-delay:${i * 0.08}s"><span class="who">${g.name}</span><span class="n">+${g.n}<b>파편</b></span></div>`
+  ).join('');
+  $('rewardModal').hidden = false;
+}
+$('btnRewardOk').onclick = () => { $('rewardModal').hidden = true; };
 
 /* ---------- 이벤트 ---------- */
 $('btnRandom').onclick = () => {
