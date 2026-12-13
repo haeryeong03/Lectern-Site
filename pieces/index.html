@@ -207,17 +207,35 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 .gt-slots{display:flex;gap:12px}
 .gt-slot{width:72px;height:72px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-kr);font-size:16px;color:var(--ink3);transition:all .3s}
 /* 저울 맞추기 */
-.sc{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.sc-target{color:var(--gold);font-family:var(--serif-en);font-size:20px;font-weight:600;margin-left:6px}
-.sc-scale{position:relative;width:100%;height:120px}
-.sc-bar{position:absolute;left:50%;top:40px;width:300px;height:6px;background:var(--brass);transform:translate(-50%,-50%);transition:transform .8s cubic-bezier(.2,.7,.2,1);border-radius:3px;box-shadow:0 0 12px var(--glow)}
-.sc-pan{position:absolute;top:8px;width:46px;height:14px;border:1px solid var(--brass);border-top:none;border-radius:0 0 22px 22px;background:var(--panel2)}
-.sc-pan.l{left:-12px}
-.sc-pan.r{right:-12px}
-.sc-post{position:absolute;left:50%;top:40px;width:3px;height:70px;background:var(--line);transform:translateX(-50%)}
+.sc{width:100%;max-width:500px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.sc-target{color:var(--gold);font-family:var(--serif-en);font-size:22px;font-weight:600;margin-left:6px}
+.sc-wrap{position:relative;width:100%;height:250px;overflow:hidden}
+.sc-post{position:absolute;left:50%;top:60px;width:6px;height:190px;margin-left:-3px;background:linear-gradient(90deg,var(--line2),var(--line),var(--line2));border-radius:3px}
+.sc-base{position:absolute;left:50%;bottom:0;width:150px;height:10px;margin-left:-75px;background:var(--line);border-radius:5px}
+.sc-fulcrum{position:absolute;left:50%;top:52px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--brass2),var(--brass));box-shadow:0 0 10px var(--glow)}
+.sc-beam{position:absolute;left:50%;top:60px;width:300px;height:8px;margin-left:-150px;margin-top:-4px;border-radius:4px;background:linear-gradient(90deg,var(--brass),var(--gold),var(--brass));box-shadow:0 0 14px var(--glow);transform-origin:50% 50%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.sc-beam.level{box-shadow:0 0 28px var(--gold)}
+.sc-hang{position:absolute;top:56px;width:0;height:0}
+.sc-hang.l{left:calc(50% - 150px)}
+.sc-hang.r{left:calc(50% + 150px)}
+.sc-string{position:absolute;left:-1px;top:0;width:2px;height:70px;background:var(--ink3)}
+.sc-dish{position:absolute;left:-62px;top:70px;width:124px;height:12px;border-radius:0 0 62px 62px;background:linear-gradient(var(--brass2),var(--brass));box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.sc-stack{position:absolute;left:-44px;top:70px;width:88px;display:flex;flex-direction:column-reverse;align-items:center;transform:translateY(-100%)}
+.sc-w{width:80px;height:18px;margin-top:-1px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:700;color:#121412;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.4)}
+.sc-w.w1{background:#9c9f98}
+.sc-w.w2{background:#c89e5e}
+.sc-w.w3{background:#f0cf6e}
+.sc-ghost{position:absolute;left:50%;top:60px;width:300px;height:0;margin-left:-150px;border-top:2px dashed var(--gold);opacity:.5;transform-origin:50% 50%;transform:translateY(-1px) rotate(var(--g,0deg));transition:transform .4s}
+.sc-ghost span{position:absolute;right:-4px;top:-20px;font-family:var(--mono);font-size:10px;color:var(--gold);letter-spacing:.12em}
+.sc-next{position:absolute;left:50%;top:0;width:110px;margin-left:-55px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .3s}
+.sc-next small{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink3)}
+.sc-next .sc-w{width:92px;height:28px;font-size:14px;margin:0;border:1px solid rgba(255,255,255,.35)}
 .sc-sums{display:flex;justify-content:space-between;width:100%;font-family:var(--mono);font-size:12px;color:var(--ink2)}
-.sc-cur{min-height:22px;font-family:var(--serif-kr);font-size:16px;color:var(--ink)}
+.sc-cur{min-height:24px;font-family:var(--serif-kr);font-size:16px;color:var(--ink)}
+.sc-cur.ok{color:var(--green)}
+.sc-cur.no{color:var(--red)}
 .sc-btns{display:flex;gap:10px;width:100%}
+.sc-drop{position:absolute;pointer-events:none}
 /* 파편 줍기 */
 .cf{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .cf-field{position:relative;width:100%;height:420px;background:linear-gradient(180deg,var(--bg2),var(--panel));border:1px solid var(--line);overflow:hidden;touch-action:none;user-select:none}
@@ -226,6 +244,30 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 .cf-item.bad{background:#6d6f6a;clip-path:polygon(50% 0,100% 35%,80% 100%,20% 100%,0 35%)}
 .cf-item.caught{transform:scale(1.4)}
 .cf-basket{position:absolute;bottom:12px;width:22%;height:20px;margin-left:-11%;border:1px solid var(--brass);border-radius:0 0 12px 12px;background:var(--panel2);box-shadow:0 0 14px var(--glow)}
+
+/* ---- 연출 (긴박감 · 카운트다운 · 파티클) ---- */
+.head-r{display:flex;align-items:center;gap:12px}
+.mute{padding:6px 10px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink2);border-color:var(--line)}
+.clock{min-width:70px;text-align:right;transition:color .2s}
+.clock.urgent{color:var(--red);animation:urgent .5s steps(2,start) infinite}
+@keyframes urgent{50%{transform:scale(1.12)}}
+.bar i.urgent{background:linear-gradient(90deg,var(--red),#ff8a80)}
+.count{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(6,9,8,.45);pointer-events:none;font-family:var(--serif-en);font-weight:600;font-size:132px;color:var(--gold);text-shadow:0 0 40px var(--glow),0 4px 0 rgba(0,0,0,.4)}
+.count.small{font-size:64px;letter-spacing:.12em}
+.count.pop{animation:cpop .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes cpop{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:scale(1)}}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden}
+.fx-p{position:absolute;width:7px;height:7px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.fx-t{position:absolute;font-family:var(--serif-kr);font-weight:700;font-size:18px;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.6);transform:translate(-50%,-50%)}
+.fx-flash{position:absolute;inset:0;opacity:0}
+.res-title.stamp{animation:stamp .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stamp{0%{opacity:0;transform:scale(2.4) rotate(-10deg)}60%{opacity:1;transform:scale(.94) rotate(-3deg)}100%{transform:scale(1) rotate(-3deg)}}
+.cf-hud{width:100%;display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:12px;color:var(--ink2);letter-spacing:.06em}
+.cf-combo{font-family:var(--serif-en);font-size:22px;font-weight:600;color:var(--gold);transition:transform .2s;min-width:84px;text-align:right}
+.cf-combo.bump{transform:scale(1.35)}
+.cf-item{transition:opacity .15s}
+.cf-field::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.cf-basket{transition:box-shadow .2s}
 </style>
 </head>
 <body>
@@ -266,7 +308,10 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
         <div class="t" id="playTitle">—</div>
         <div class="m" id="playMode">—</div>
       </div>
-      <div class="clock" id="clock">60<small>초</small></div>
+      <div class="head-r">
+        <button class="mute" id="btnMute">소리 ON</button>
+        <div class="clock" id="clock">60<small>초</small></div>
+      </div>
     </div>
     <div class="bar"><i id="timerBar"></i></div>
     <div class="panel stage" id="stage"></div>
@@ -289,6 +334,8 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
   </section>
 
 </div>
+<div class="count" id="count" hidden></div>
+<div class="fx" id="fx"></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="rewardModal" hidden>
   <div class="box">
@@ -310,7 +357,107 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 const DAILY_LIMIT = 3;
 const TIME_LIMIT_MS = 60000;
 const REWARD_FRAGMENTS = 5;
+const MUTE_KEY = 'pieces_mute_v1';
 const STORE_KEY = 'pieces_hub_v1';
+
+/* =========================================================
+   연출 공통 · 소리(WebAudio, 외부 파일 없음) · 카운트다운 · 파티클
+   ========================================================= */
+const SND = { ctx: null, muted: localStorage.getItem(MUTE_KEY) === '1' };
+function tone(f, d = 0.12, type = 'triangle', v = 0.08, when = 0){
+  if (SND.muted) return;
+  try {
+    if (!SND.ctx) SND.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (SND.ctx.state === 'suspended') SND.ctx.resume();
+    const t0 = SND.ctx.currentTime + when;
+    const o = SND.ctx.createOscillator(), g = SND.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g); g.connect(SND.ctx.destination);
+    o.start(t0); o.stop(t0 + d + 0.02);
+  } catch (e) {}
+}
+const SFX = {
+  tick:    () => tone(880, .05, 'square', .03),
+  go:      () => { tone(1320, .25, 'triangle', .09); tone(660, .3, 'triangle', .05, .04); },
+  pick:    () => tone(520, .05, 'square', .035),
+  hit:     () => { tone(660, .08, 'triangle', .09); tone(990, .12, 'triangle', .07, .05); },
+  perfect: () => { tone(880, .1, 'triangle', .09); tone(1320, .2, 'triangle', .08, .06); tone(1760, .18, 'sine', .05, .12); },
+  miss:    () => tone(180, .24, 'sawtooth', .06),
+  coin:    () => tone(700, .05, 'square', .03),
+  combo:   () => { tone(784, .08, 'triangle', .08); tone(1046, .14, 'triangle', .08, .06); },
+  win:     () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .2, 'triangle', .09, i * .09)),
+  lose:    () => [392, 330, 262].forEach((f, i) => tone(f, .26, 'sawtooth', .06, i * .14)),
+};
+function setMute(on){
+  SND.muted = on;
+  localStorage.setItem(MUTE_KEY, on ? '1' : '0');
+  $('btnMute').textContent = on ? '소리 OFF' : '소리 ON';
+}
+function burst(el, color = '#f0cf6e', n = 16, spread = 70){
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const layer = $('fx');
+  for (let i = 0; i < n; i++){
+    const p = document.createElement('i');
+    p.className = 'fx-p';
+    p.style.background = color; p.style.color = color;
+    p.style.left = cx + 'px'; p.style.top = cy + 'px';
+    layer.appendChild(p);
+    const a = Math.random() * Math.PI * 2, d = spread * (.35 + Math.random() * .95);
+    p.animate([
+      { transform:'translate(-50%,-50%) scale(1)', opacity:1 },
+      { transform:`translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity:0 }
+    ], { duration: 560 + Math.random() * 320, easing:'cubic-bezier(.1,.7,.3,1)', fill:'forwards' }).onfinish = () => p.remove();
+  }
+}
+function floatText(el, text, color = '#f0cf6e', size = 18){
+  const r = el.getBoundingClientRect();
+  const t = document.createElement('div');
+  t.className = 'fx-t';
+  t.textContent = text;
+  t.style.color = color; t.style.fontSize = size + 'px';
+  t.style.left = (r.left + r.width / 2) + 'px'; t.style.top = (r.top + r.height / 2) + 'px';
+  $('fx').appendChild(t);
+  t.animate([
+    { transform:'translate(-50%,-50%) scale(.6)', opacity:0 },
+    { transform:'translate(-50%,-70%) scale(1.15)', opacity:1, offset:.25 },
+    { transform:'translate(-50%,-160%) scale(1)', opacity:0 }
+  ], { duration: 950, easing:'ease-out', fill:'forwards' }).onfinish = () => t.remove();
+}
+function shake(el, px = 8){
+  el.animate([
+    { transform:'translateX(0)' }, { transform:`translateX(${-px}px)` }, { transform:`translateX(${px}px)` },
+    { transform:`translateX(${-px / 2}px)` }, { transform:'translateX(0)' }
+  ], { duration: 340 });
+}
+function flash(color, ms = 280){
+  const f = document.createElement('div');
+  f.className = 'fx-flash';
+  f.style.background = color;
+  $('fx').appendChild(f);
+  f.animate([{ opacity:0 }, { opacity:.5, offset:.2 }, { opacity:0 }], { duration: ms }).onfinish = () => f.remove();
+}
+function pulse(el){ el.animate([{ transform:'scale(1)' }, { transform:'scale(1.06)' }, { transform:'scale(1)' }], { duration: 260 }); }
+// 3 · 2 · 1 · START 카운트다운 후 게임 시작
+function countdown(then){
+  const c = $('count');
+  const steps = ['3', '2', '1', 'START'];
+  let i = 0;
+  c.hidden = false;
+  const step = () => {
+    const txt = steps[i];
+    c.textContent = txt;
+    c.classList.toggle('small', txt === 'START');
+    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+    if (txt === 'START'){ SFX.go(); setTimeout(() => { c.hidden = true; then(); }, 450); return; }
+    SFX.tick();
+    i++;
+    setTimeout(step, 620);
+  };
+  step();
+}
 
 /* ---------- 게임 1 · 타이밍 돌파 ---------- */
 function runTiming(stage, api){
@@ -768,7 +915,7 @@ function runMemory(stage, api){
 
 /* ---------- 게임 6 · 양문 맞추기 ---------- */
 function runGate(stage, api){
-  const LEN = 3, TRIES = 3, CYCLE_MS = 110;
+  const LEN = 3, TRIES = 3, CYCLE_MS = 175;
   const target = shuffleArr(SIN_NAMES).slice(0, LEN);
   stage.innerHTML = `
     <div class="gt">
@@ -818,87 +965,133 @@ function runGate(stage, api){
 /* ---------- 게임 7 · 저울 맞추기 ---------- */
 function runScale(stage, api){
   const N = 5;
-  const w = Array.from({ length: N }, () => 1 + randInt(3));
+  const w = Array.from({ length: N }, () => 1 + randInt(3));          // 추 무게 1~3
   let secret, T;
   do {
     secret = w.map(() => (randInt(2) ? 1 : -1));
     T = w.reduce((sum, x, i) => sum + x * secret[i], 0);
   } while (T === 0);
   const sides = [];      // 각 추를 올린 쪽 (+1 왼쪽, -1 오른쪽)
-  let undoLeft = 1;
+  let undoLeft = 1, dead = false, timers = [];
+  const later = (fn, ms) => { const t = setTimeout(() => { if (!dead) fn(); }, ms); timers.push(t); return t; };
+  // 차이 1당 4도, 최대 ±24도. 왼쪽이 무거우면 왼쪽 끝이 내려가도록 부호를 뒤집음 (CSS 회전은 시계방향이 +)
+  const ANGLE = d => -Math.max(-24, Math.min(24, d * 4));
   stage.innerHTML = `
     <div class="sc">
       <div class="tm-info"><span id="scStep"></span><span>목표 차이 <b class="sc-target">${T > 0 ? '+' : ''}${T}</b></span></div>
-      <div class="sc-scale">
-        <div class="sc-bar" id="scBar"><i class="sc-pan l"></i><i class="sc-pan r"></i></div>
+      <div class="sc-wrap" id="scWrap">
+        <div class="sc-ghost" id="scGhost"><span>목표</span></div>
         <div class="sc-post"></div>
+        <div class="sc-base"></div>
+        <div class="sc-beam" id="scBeam">
+          <div class="sc-hang l" id="hangL"><i class="sc-string"></i><div class="sc-stack" id="stL"></div><i class="sc-dish"></i></div>
+          <div class="sc-hang r" id="hangR"><i class="sc-string"></i><div class="sc-stack" id="stR"></div><i class="sc-dish"></i></div>
+        </div>
+        <div class="sc-fulcrum"></div>
+        <div class="sc-next" id="scNext"></div>
       </div>
       <div class="sc-sums"><span id="scL"></span><span id="scR"></span></div>
-      <div class="sc-cur" id="scCur"></div>
+      <div class="sc-cur" id="scCur">&nbsp;</div>
       <div class="sc-btns">
-        <button class="cta" id="scLeft" style="flex:1">왼쪽에 올린다</button>
-        <button class="cta alt" id="scRight" style="flex:1">오른쪽에 올린다</button>
+        <button class="cta" id="scLeft">← 왼쪽에 올린다</button>
+        <button class="cta alt" id="scRight">오른쪽에 올린다 →</button>
       </div>
       <button class="ghost" id="scUndo" style="font-size:12px">되돌리기 (1)</button>
-      <p class="tm-hint">왼쪽 − 오른쪽이 목표 차이와 정확히 같아야 합니다 · 추는 ${N}개</p>
+      <p class="tm-hint">왼쪽 무게 − 오른쪽 무게가 목표 차이와 같으면 수평이 됩니다 · 추는 ${N}개</p>
     </div>`;
   const $sc = id => stage.querySelector('#' + id);
-  let dead = false, timers = [];
-  const later = (fn, ms) => { const t = setTimeout(() => { if (!dead) fn(); }, ms); timers.push(t); return t; };
+  $sc('scGhost').style.setProperty('--g', ANGLE(T) + 'deg');
   const sumOf = side => sides.reduce((s, v, i) => s + (v === side ? w[i] : 0), 0);
   const diff = () => sumOf(1) - sumOf(-1);
+  const weightEl = v => {
+    const d = document.createElement('div');
+    d.className = 'sc-w w' + v;
+    d.textContent = v;
+    return d;
+  };
+  function renderBeam(){
+    const d = diff();
+    $sc('scBeam').style.transform = `rotate(${ANGLE(d)}deg)`;
+    // 양쪽 바구니는 빔과 함께 기울고 반대로 돌아 수평을 유지
+    $sc('hangL').style.transform = `rotate(${-ANGLE(d)}deg)`;
+    $sc('hangR').style.transform = `rotate(${-ANGLE(d)}deg)`;
+    $sc('scBeam').classList.toggle('level', sides.length === N && d === T);
+  }
   function render(){
-    const step = sides.length;
-    $sc('scStep').textContent = step < N ? `추 ${step + 1} / ${N} · 무게 ${w[step]}` : '완료';
-    $sc('scCur').textContent = step < N ? `올릴 추: ${w[step]}` : `최종 차이 ${diff() > 0 ? '+' : ''}${diff()}`;
+    const step = sides.length, act = step < N;
+    $sc('scStep').textContent = act ? `추 ${step + 1} / ${N}` : '완료';
     $sc('scL').textContent = `왼쪽 ${sumOf(1)}`;
     $sc('scR').textContent = `오른쪽 ${sumOf(-1)}`;
-    const d = Math.max(-15, Math.min(15, diff()));
-    $sc('scBar').style.transform = `translate(-50%,-50%) rotate(${d * 2}deg)`;
-    const act = step < N;
+    const next = $sc('scNext');
+    next.innerHTML = '';
+    if (act){
+      next.appendChild(weightEl(w[step]));
+      const s = document.createElement('small'); s.textContent = 'NEXT'; next.appendChild(s);
+    }
     $sc('scLeft').disabled = !act; $sc('scRight').disabled = !act;
     $sc('scUndo').disabled = undoLeft === 0 || step === 0;
+    renderBeam();
   }
   function place(side){
     if (dead || sides.length >= N) return;
-    sides.push(side); render();
-    if (sides.length === N){
-      const ok = diff() === T;
-      $sc('scCur').textContent = ok ? '수평이 맞았어요' : `차이가 ${diff()}, 목표와 달라요`;
-      $sc('scCur').style.color = ok ? 'var(--green)' : 'var(--red)';
-      later(() => api.finish(ok), 900);
-    }
+    const i = sides.length;
+    const nextEl = $sc('scNext');
+    const stackEl = $sc(side === 1 ? 'stL' : 'stR');
+    const hangEl = $sc(side === 1 ? 'hangL' : 'hangR');
+    // 다음 추가 해당 바구니 위로 떨어지는 연출
+    const hr = hangEl.getBoundingClientRect(), nr = nextEl.getBoundingClientRect();
+    const dx = (hr.left + hr.width / 2) - (nr.left + nr.width / 2);
+    const dy = (hr.top + 40) - nr.top;
+    nextEl.animate([{ transform:'translate(0,0)' }, { transform:`translate(${dx}px,${dy}px)` }],
+      { duration: 340, easing:'cubic-bezier(.3,.7,.3,1)', fill:'forwards' });
+    sides.push(side);
+    SFX.pick();
+    later(() => {
+      stackEl.appendChild(weightEl(w[i]));
+      stackEl.lastElementChild.animate([{ transform:'translateY(-30px)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], { duration: 220 });
+      pulse(hangEl);
+      burst(hangEl, side === 1 ? '#f0cf6e' : '#7CC4EC', 8, 40);
+      render();
+      if (sides.length === N){
+        const ok = diff() === T;
+        $sc('scCur').textContent = ok ? '수평이 맞았어요' : `차이 ${diff() > 0 ? '+' : ''}${diff()} · 목표와 달라요`;
+        $sc('scCur').className = 'sc-cur ' + (ok ? 'ok' : 'no');
+        if (ok) burst($sc('scBeam'), '#f0cf6e', 22, 110); else shake($sc('scWrap'), 6);
+        later(() => api.finish(ok), 1000);
+      }
+    }, 340);
+  }
+  function undo(){
+    if (dead || undoLeft === 0 || sides.length === 0) return;
+    const side = sides.pop(); undoLeft--;
+    const stackEl = $sc(side === 1 ? 'stL' : 'stR');
+    if (stackEl.lastElementChild) stackEl.lastElementChild.remove();
+    render();
   }
   $sc('scLeft').addEventListener('click', () => place(1));
   $sc('scRight').addEventListener('click', () => place(-1));
-  $sc('scUndo').addEventListener('click', () => {
-    if (undoLeft === 0 || sides.length === 0 || dead) return;
-    sides.pop(); undoLeft--; render();
-  });
+  $sc('scUndo').addEventListener('click', undo);
   render();
   return () => { dead = true; timers.forEach(clearTimeout); };
 }
 
 /* ---------- 게임 8 · 파편 줍기 ---------- */
 function runCatch(stage, api){
-  const GOOD_N = 20, BAD_N = 4, NEED = 15, BAD_LIMIT = 3;
-  const FALL = 2600, BASKET_HALF = 11, LANDING = 0.9;
+  const GOOD_N = 36, BAD_N = 10, NEED = 22, BAD_LIMIT = 3;
+  const FALL_MIN = 1900, FALL_MAX = 2600, BASKET_HALF = 10;
   const kinds = shuffleArr([...Array(GOOD_N).fill('good'), ...Array(BAD_N).fill('bad')]);
   stage.innerHTML = `
     <div class="cf">
-      <div class="tm-info"><span id="cfGood"></span><span id="cfBad"></span></div>
+      <div class="cf-hud"><span id="cfGood"></span><span id="cfBad"></span><span class="cf-combo" id="cfCombo">콤보 0</span></div>
       <div class="cf-field" id="cfField"><div class="cf-basket" id="cfBasket"></div></div>
       <p class="tm-hint">마우스 · 터치로 움직이거나 ← → 키 · 황동 파편만 받으세요 · 잿빛 파편 ${BAD_LIMIT}개를 받으면 실패</p>
     </div>`;
   const $f = stage.querySelector('#cfField'), basketEl = stage.querySelector('#cfBasket');
   const $cf = id => stage.querySelector('#' + id);
-  let basketX = 50, keyDir = 0, dead = false, raf = 0;
-  let spawned = 0, resolved = 0, good = 0, bad = 0;
-  let items = [];
-  const startAt = performance.now();
-  // 생성 간격: 처음 2.3초 → 끝 1.9초
-  const gap = k => 2300 - (k / kinds.length) * 400;
-  let nextSpawn = 800;
+  let basketX = 50, keyDir = 0, dead = false, raf = 0, ended = false;
+  let spawned = 0, resolved = 0, good = 0, bad = 0, combo = 0, bestCombo = 0;
+  const items = [];
+  let nextSpawn = 600;
 
   const setBasket = x => {
     basketX = Math.max(BASKET_HALF, Math.min(100 - BASKET_HALF, x));
@@ -908,66 +1101,99 @@ function runCatch(stage, api){
   const render = () => {
     $cf('cfGood').textContent = `받은 파편 ${good} / ${NEED}`;
     $cf('cfBad').textContent = `잿빛 ${bad} / ${BAD_LIMIT}`;
+    $cf('cfCombo').textContent = `콤보 ${combo}`;
   };
   render();
 
   const onMove = e => {
     const r = $f.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * 100;
-    setBasket(x);
+    setBasket(((e.clientX - r.left) / r.width) * 100);
   };
-  const onKeyDown = e => {
-    if (e.code === 'ArrowLeft') keyDir = -1;
-    if (e.code === 'ArrowRight') keyDir = 1;
-  };
-  const onKeyUp = e => {
-    if (e.code === 'ArrowLeft' && keyDir === -1) keyDir = 0;
-    if (e.code === 'ArrowRight' && keyDir === 1) keyDir = 0;
-  };
+  const onKeyDown = e => { if (e.code === 'ArrowLeft') keyDir = -1; if (e.code === 'ArrowRight') keyDir = 1; };
+  const onKeyUp = e => { if ((e.code === 'ArrowLeft' && keyDir === -1) || (e.code === 'ArrowRight' && keyDir === 1)) keyDir = 0; };
   $f.addEventListener('pointermove', onMove);
   $f.addEventListener('pointerdown', onMove);
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
 
-  function spawn(){
-    const el = document.createElement('div');
-    el.className = 'cf-item ' + kinds[spawned];
-    const x = 6 + Math.random() * 88;
-    el.style.left = x + '%';
-    $f.appendChild(el);
-    items.push({ el, x, t0: performance.now(), kind: kinds[spawned], done: false });
-    spawned++;
-    nextSpawn = performance.now() + gap(spawned);
+  // 생성: 간격이 들쭉날쭉하고, 가끔 두세 개가 한꺼번에 떨어짐 (뒤로 갈수록 빨라짐)
+  const gap = () => {
+    const k = spawned / kinds.length;
+    return (1250 - k * 450) * (0.6 + Math.random() * 0.8);
+  };
+  function spawn(now){
+    const batch = Math.random() < 0.18 ? 3 : Math.random() < 0.35 ? 2 : 1;
+    for (let b = 0; b < batch && spawned < kinds.length; b++){
+      const el = document.createElement('div');
+      const kind = kinds[spawned];
+      el.className = 'cf-item ' + kind;
+      $f.appendChild(el);
+      const x = 6 + Math.random() * 88;
+      items.push({
+        el, kind, x, done: false,
+        t0: now + b * 90,
+        fall: FALL_MIN + Math.random() * (FALL_MAX - FALL_MIN),
+        sway: Math.random() * 6.28, spin: (Math.random() < .5 ? -1 : 1) * (120 + Math.random() * 200),
+      });
+      spawned++;
+    }
+    nextSpawn = now + gap();
+  }
+  function catchItem(it){
+    if (it.kind === 'good'){
+      good++; combo++; bestCombo = Math.max(bestCombo, combo);
+      burst(basketEl, combo >= 5 ? '#58A862' : '#f0cf6e', 12 + Math.min(combo, 10), 80);
+      floatText(basketEl, combo >= 3 ? `+1  ×${combo}` : '+1', combo >= 5 ? '#58A862' : '#f0cf6e', 18 + Math.min(combo, 8) / 2);
+      SFX.hit();
+      if (combo > 0 && combo % 5 === 0){
+        SFX.combo();
+        floatText($f, `COMBO ${combo}!`, '#58A862', 26);
+        flash('rgba(88,168,98,.16)', 240);
+      }
+      pulse(basketEl);
+    } else {
+      bad++; combo = 0;
+      burst(basketEl, '#8D8F8A', 14, 70);
+      floatText(basketEl, '잿빛!', '#E04450', 20);
+      SFX.miss();
+      shake($f, 10);
+      flash('rgba(224,68,80,.22)', 220);
+    }
+    it.el.style.opacity = '0';
+    $cf('cfCombo').classList.add('bump');
+    setTimeout(() => $cf('cfCombo').classList.remove('bump'), 160);
+    render();
   }
 
   function frame(now){
     if (dead) return;
-    if (spawned < kinds.length && now >= nextSpawn) spawn();
-    if (keyDir){ setBasket(basketX + keyDir * 0.9); }
+    if (spawned < kinds.length && now >= nextSpawn) spawn(now);
+    if (keyDir) setBasket(basketX + keyDir * 1.1);
     for (const it of items){
-      if (it.done) continue;
-      const y = (now - it.t0) / FALL;
-      it.el.style.top = (Math.min(y, 1) * 100) + '%';
-      if (y >= LANDING){
+      if (it.done || now < it.t0) continue;
+      const p = (now - it.t0) / it.fall;
+      const x = it.x + Math.sin((now - it.t0) / 260 + it.sway) * 2.2;
+      it.el.style.left = x + '%';
+      it.el.style.top = (Math.min(p, 1) * 100) + '%';
+      it.el.style.transform = `rotate(${(now - it.t0) / 1000 * it.spin}deg)`;
+      if (p >= 0.9){
         it.done = true; resolved++;
-        const caught = Math.abs(it.x - basketX) <= BASKET_HALF;
-        if (caught){
-          if (it.kind === 'good') good++; else bad++;
-          it.el.classList.add('caught');
-        }   // 놓치면 그냥 떨어져 사라짐
-        it.el.style.opacity = '0';
-        render();
+        if (Math.abs(x - basketX) <= BASKET_HALF){
+          catchItem(it);
+        } else {
+          it.el.style.opacity = '0';
+          if (it.kind === 'good'){ combo = 0; render(); }   // 놓친 황동 파편은 콤보를 끊음
+        }
         if (bad >= BAD_LIMIT){ finishNow(false); return; }
       }
     }
     if (resolved === kinds.length){ finishNow(good >= NEED); return; }
     raf = requestAnimationFrame(frame);
   }
-  let ended = false;
   function finishNow(ok){
     if (ended) return; ended = true;
     dead = true;
-    setTimeout(() => api.finish(ok), 500);
+    setTimeout(() => api.finish(ok), 700);
   }
   raf = requestAnimationFrame(frame);
   return () => {
@@ -1069,24 +1295,40 @@ function startGame(game, mode){
     if (getUsedToday() >= DAILY_LIMIT){ toast('오늘 횟수를 모두 썼어요'); return; }
     addUsedToday();   // 횟수는 시작할 때 차감 (포기해도 차감)
   }
-  current = { game, mode, startedAt: Date.now(), done: false, timer: null, stop: null };
+  const token = { game, mode, startedAt: 0, done: false, timer: null, stop: null, lastSec: -1 };
+  current = token;
 
   $('playTitle').textContent = game.name;
   $('playMode').textContent = mode === 'random' ? 'RANDOM · 클리어 시 파편 5개' : 'CHOSEN · 보상 없음';
   $('stage').innerHTML = '';
+  $('clock').innerHTML = '60<small>초</small>';
+  $('clock').classList.remove('urgent');
+  $('timerBar').style.width = '100%';
+  $('timerBar').classList.remove('urgent');
   show('play');
 
-  const api = { finish: ok => finish(ok, false) };
-  current.stop = game.run($('stage'), api) || null;
+  // 카운트다운이 끝난 뒤에만 게임과 시간이 시작됨
+  countdown(() => {
+    if (current !== token || token.done) return;
+    token.startedAt = Date.now();
+    const api = { finish: ok => finish(ok, false) };
+    token.stop = game.run($('stage'), api) || null;
+    token.timer = setInterval(tickClock, 100);
+  });
+}
 
-  const bar = $('timerBar'), clock = $('clock');
-  current.timer = setInterval(() => {
-    if (!current || current.done) return;
-    const left = Math.max(0, TIME_LIMIT_MS - (Date.now() - current.startedAt));
-    bar.style.width = (left / TIME_LIMIT_MS * 100) + '%';
-    clock.innerHTML = Math.ceil(left / 1000) + '<small>초</small>';
-    if (left <= 0) finish(false, true);
-  }, 100);
+function tickClock(){
+  const cur = current;
+  if (!cur || cur.done || !cur.startedAt) return;
+  const left = Math.max(0, TIME_LIMIT_MS - (Date.now() - cur.startedAt));
+  const sec = Math.ceil(left / 1000);
+  $('timerBar').style.width = (left / TIME_LIMIT_MS * 100) + '%';
+  $('clock').innerHTML = sec + '<small>초</small>';
+  const urgent = sec <= 10;
+  $('clock').classList.toggle('urgent', urgent);
+  $('timerBar').classList.toggle('urgent', urgent);
+  if (urgent && sec !== cur.lastSec){ cur.lastSec = sec; SFX.tick(); }
+  if (left <= 0) finish(false, true);
 }
 
 function finish(cleared, timeout, gaveUp){
@@ -1113,10 +1355,21 @@ function finish(cleared, timeout, gaveUp){
 
   $('resKicker').textContent = current.game.name.toUpperCase();
   $('resultText').textContent = cleared ? '클리어' : '실패';
-  $('resultText').className = 'res-title ' + (cleared ? 'clear' : 'fail');
+  $('resultText').className = 'res-title stamp ' + (cleared ? 'clear' : 'fail');
   $('resultNote').textContent = note;
   show('result');
   renderHub();
+  const rt = $('resultText');
+  if (cleared){
+    SFX.win();
+    setTimeout(() => burst(rt, '#f0cf6e', 26, 150), 180);
+    setTimeout(() => burst(rt, '#E6C443', 18, 120), 420);
+    flash('rgba(240,207,110,.3)', 380);
+  } else {
+    SFX.lose();
+    shake(rt, 10);
+    flash('rgba(224,68,80,.22)', 300);
+  }
   current = null;
 }
 
@@ -1139,8 +1392,10 @@ $('btnRandom').onclick = () => {
   startGame(pick, 'random');
 };
 $('btnGiveUp').onclick = giveUp;
+$('btnMute').onclick = () => setMute(!SND.muted);
 $('btnToHub').onclick = () => { renderHub(); show('hub'); };
 
+setMute(SND.muted);
 buildGameList();
 renderHub();
 show('hub');
