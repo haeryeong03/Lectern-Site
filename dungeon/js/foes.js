@@ -223,7 +223,7 @@
       ]
     },
     {
-      id: 'bitty', season: 1, title: '목도한 자', name: '비티 위더스', grade: 3, rank: 'IV', lv: 50, boss: true,
+      id: 'bitty', season: 3, title: '목도한 자', name: '비티 위더스', grade: 3, rank: 'IV', lv: 50, boss: true,
       hp: 360, stagger: [180], speed: null, res: R(1, 0.5, 2), img: 'img/foe/bitty.webp',
       checks: C(['분노'], ['오만'], ['허무'], ['나태']), keywords: ['출혈', '침잠'], coin: '-',
       skills: [
@@ -234,7 +234,7 @@
       ]
     },
     {
-      id: 'look_up', season: 2, title: '올려보는 자', name: '올려보는 자', grade: 2, rank: 'II', lv: 30,
+      id: 'look_up', season: 3, title: '올려보는 자', name: '올려보는 자', grade: 2, rank: 'II', lv: 30,
       hp: 240, stagger: [160, 80], speed: null, res: R(2, 0.5, 1), img: 'img/foe/look_up.webp',
       checks: C(['우울'], ['오만'], ['허무'], ['질투']), keywords: ['침잠'], coin: '+',
       skills: [
@@ -245,7 +245,7 @@
       ]
     },
     {
-      id: 'face_off', season: 2, title: '마주보는 자', name: '네이드', grade: 2, rank: 'III', lv: 40,
+      id: 'face_off', season: 3, title: '마주보는 자', name: '네이드', grade: 2, rank: 'III', lv: 40,
       hp: 300, stagger: [200, 100], speed: null, res: R(2, 0.5, 1), img: 'img/foe/face_off.webp',
       checks: C(['우울'], ['탐식', '오만'], [], ['나태']), keywords: ['침잠', '출혈'], coin: '+',
       skills: [
@@ -277,5 +277,6 @@ window.MD_FOE_GROUPS = [
   { id: 'g_gx07',     season: 2, name: 'G사 경비 시스템 G-X07 ×2',      foes: [['gx07', 2]] },
   { id: 'g_gremnant', season: 2, name: '구 G사의 잔재 패잔병',          foes: [['gremnant', [3, 4]]] },
   { id: 'g_gsoldier', season: 2, name: 'G사 시술 군인 G-X29 · G-X48',   foes: [['gx29', 1], ['gx48', 1]] },
-  { id: 'g_ffixer',   season: 2, name: '추적 의뢰 해결사 틸런 · 스톨라', foes: [['tillun', 1], ['stolla', 1]] }
+  { id: 'g_ffixer',   season: 2, name: '추적 의뢰 해결사 틸런 · 스톨라', foes: [['tillun', 1], ['stolla', 1]] },
+  { id: 'g_gaze',     season: 3, name: '올려보는 자 · 마주보는 자',     foes: [['look_up', 1], ['face_off', 1]] }
 ];

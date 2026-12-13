@@ -1191,8 +1191,48 @@ async function afterAuth(user,l1,step){
   bootLine(`[ 03. ] SYNC  ${GAME.date.replace(/-/g,'.')}`,'OK'); await pause(150);
   applyPrefs('account');
   gateOpen();
+  collectShardsForSher(user);
 }
 function gateOpen(){ gateReady=true; $('#enter').classList.add('on'); $('#enter-sub').classList.add('on'); }
+/* 셰르 계정 접속 시: 수감자들이 모아 둔 파편을 한꺼번에 집계해서 알려 주고 셰르 본 계정에 옮김 */
+async function collectShardsForSher(user){
+  let sher=false, buckets={};
+  try{
+    sher=(await LIVE.db.ref('users/'+user.uid+'/chars/no10').once('value')).val()===true;
+    if(!sher) return;
+    buckets=(await LIVE.db.ref('gacha/pending').once('value')).val()||{};
+  }catch(e){ return; }
+  const total={};
+  Object.values(buckets).forEach(b=>Object.keys(b||{}).forEach(k=>{ total[k]=(total[k]||0)+(Number(b[k])||0); }));
+  const ids=Object.keys(total).filter(k=>total[k]>0);
+  const n=ids.reduce((a,k)=>a+total[k],0);
+  if(!n) return;
+  const nameOf=k=>{ const c=CAST.find(x=>x.id===k); return c?c.name:k; };
+  const rows=ids.sort().map(k=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line-2,#33362f)"><span>${nameOf(k)}</span><b style="font-family:var(--mono,monospace);color:var(--gold,#d9b878)">+${total[k]}</b></div>`).join('');
+  const html=`<div style="padding:28px 30px"><div class="label" style="font-family:var(--mono,monospace);font-size:11px;letter-spacing:.2em;color:var(--brass2,#d4b47c)">SHARDS · 파편 집계</div>`+
+    `<h3 style="font-family:var(--serif-kr,serif);font-size:20px;margin:10px 0 14px">수감자들이 그동안 열심히 모아왔어요.</h3>`+
+    `<div>${rows}</div>`+
+    `<div style="display:flex;justify-content:space-between;margin:14px 0 18px;font-family:var(--serif-en,serif);font-size:20px"><span>총합</span><b>${n}</b></div>`+
+    `<button id="shardOk" style="width:100%;padding:12px;background:var(--brass,#B08D57);color:#121412;border:0;font-weight:700">셰르 본 계정에 받기</button></div>`;
+  // 로비가 보일 때 띄움 (부팅 화면 위에 올라가지 않게)
+  const wait=setInterval(()=>{
+    if(!$('#lobby')||!$('#lobby').classList.contains('on')) return;
+    clearInterval(wait);
+    openModal(html);
+    $('#shardOk').onclick=async()=>{
+      $('#shardOk').disabled=true;
+      try{
+        await LIVE.db.ref('gacha/official/shards').transaction(cur=>{ const r={...(cur||{})}; ids.forEach(k=>{ r[k]=(r[k]||0)+total[k]; }); return r; });
+        for(const uid of Object.keys(buckets)){
+          const read=buckets[uid]||{};
+          await LIVE.db.ref('gacha/pending/'+uid).transaction(cur=>{ if(!cur) return cur; const nx={}; Object.keys(cur).forEach(k=>{ const r=(Number(cur[k])||0)-(Number(read[k])||0); if(r>0) nx[k]=r; }); return Object.keys(nx).length?nx:null; });
+        }
+        closeModal(); toast({plain:true,k:'SHARDS',text:`파편 ${n}개를 셰르 본 계정에 받았습니다.`});
+      }catch(e){ $('#shardOk').disabled=false; toast({plain:true,k:'SHARDS',text:'파편 받기에 실패했어요. 다시 시도해 주세요.'}); }
+    };
+  },500);
+}
+
 async function logout(){
   try{ if(LIVE.user && LIVE.db) await LIVE.db.ref('presence/'+LIVE.user.uid).remove(); }catch(e){}
   try{ if(LIVE.acct && LIVE.acct.npc && LIVE.raw && LIVE.raw.npcChar) await LIVE.db.ref('waiting/'+LIVE.raw.npcChar).remove(); }catch(e){}

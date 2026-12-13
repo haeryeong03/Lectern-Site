@@ -92,6 +92,11 @@
         "spent": {
           ".validate": "newData.isNumber() && (auth.uid === 'KMQiVU56l0ZABbXwUlRN04vSnQG2' || root.child('users/'+auth.uid+'/main').val() === true || !data.exists() || newData.val() >= data.val())"
         }
+      },
+      "pending": {
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'KMQiVU56l0ZABbXwUlRN04vSnQG2' || root.child('users/'+auth.uid+'/chars/no10').val() === true)"
+        }
       }
     },
     "notices": {

@@ -1238,10 +1238,10 @@ const SHARD_CHARS = [
   {id:'no11', name:'알름'},
 ];
 
-/* ---------- 보유 파편 (실시간) ----------
-   - 모든 파편은 셰르 본 계정의 공식 기록(gacha/official/shards)에 쌓임
-   - 셰르 계정으로 로그인하면 바로 더하고, 그 밖의 계정은 '반영 대기'에 모았다가
-     셰르 계정이 접속할 때 한꺼번에 합침 (DB 규칙상 셰르만 쓸 수 있음) */
+/* ---------- 파편 집계 ----------
+   - 셰르 계정: 보상이 셰르 본 계정 공식 기록(gacha/official/shards)에 바로 쌓임
+   - 그 밖의 계정: gacha/pending/{uid} 에 모아 두고, 셰르 계정이 접속하면 로비에서 한꺼번에 받음
+   - 로그인 전: 이 브라우저에만 모아 두고, 로그인하면 자기 계정 쪽으로 옮김 */
 const FB_CONFIG = {   // gacha/ 와 같은 프로젝트 (로그인 공유)
   apiKey: "AIzaSyARSLd9Xs7s98PTf6ht5gVtJM2OBe3Sobw",
   authDomain: "lectern-company.firebaseapp.com",
@@ -1250,54 +1250,60 @@ const FB_CONFIG = {   // gacha/ 와 같은 프로젝트 (로그인 공유)
   appId: "1:719328977812:web:5159887c26083d2c6fa581",
 };
 const PENDING_KEY = 'pieces_pending_v1';
-const FBS = { on:false, uid:null, sher:false, ref:null, cb:null, shards:{}, loaded:false };
+const FBS = { on:false, uid:null, sher:false, ref:null, cb:null, shards:{}, mine:{}, loaded:false };
 const loadPending = () => { try { return JSON.parse(localStorage.getItem(PENDING_KEY)) || {}; } catch { return {}; } };
 const savePending = o => { try { localStorage.setItem(PENDING_KEY, JSON.stringify(o)); } catch {} };
 const addMap = (a, b) => { const r = { ...a }; Object.keys(b).forEach(k => { r[k] = (r[k] || 0) + b[k]; }); return r; };
-const pendingTotal = () => Object.values(loadPending()).reduce((x, y) => x + y, 0);
 
 function fbInit(){
   try { if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG); } catch (e) { renderShardPanel(); return; }
   FBS.on = true;
   firebase.auth().onAuthStateChanged(async u => {
     if (FBS.ref && FBS.cb) FBS.ref.off('value', FBS.cb);
-    FBS.ref = null; FBS.cb = null; FBS.uid = u ? u.uid : null; FBS.sher = false; FBS.loaded = false;
+    FBS.ref = null; FBS.cb = null; FBS.uid = u ? u.uid : null; FBS.sher = false; FBS.loaded = false; FBS.mine = {};
     if (!u){ renderShardPanel(); return; }
-    try {
-      const snap = await firebase.database().ref('users/' + u.uid + '/chars/no10').once('value');
-      FBS.sher = snap.val() === true;
-    } catch (e) { FBS.sher = false; }
-    FBS.ref = firebase.database().ref('gacha/official/shards');
-    FBS.cb = snap => { FBS.shards = snap.val() || {}; FBS.loaded = true; renderShardPanel(); };
-    FBS.ref.on('value', FBS.cb);
-    if (FBS.sher) await flushPending();   // 셰르 접속 시 대기분 합치기
+    try { FBS.sher = (await firebase.database().ref('users/' + u.uid + '/chars/no10').once('value')).val() === true; } catch (e) {}
+    if (FBS.sher){
+      FBS.ref = firebase.database().ref('gacha/official/shards');
+      FBS.cb = snap => { FBS.shards = snap.val() || {}; FBS.loaded = true; renderShardPanel(); };
+      FBS.ref.on('value', FBS.cb);
+      await flushLocal('gacha/official/shards');
+    } else {
+      FBS.ref = firebase.database().ref('gacha/pending/' + u.uid);
+      FBS.cb = snap => { FBS.mine = snap.val() || {}; FBS.loaded = true; renderShardPanel(); };
+      FBS.ref.on('value', FBS.cb);
+      await flushLocal('gacha/pending/' + u.uid);
+    }
     renderShardPanel();
   });
 }
-async function flushPending(){
+// 이 브라우저에 모아 둔 파편을 로그인한 계정 쪽으로 옮김
+async function flushLocal(path){
   const pend = loadPending();
-  if (!FBS.sher || !FBS.on || !Object.keys(pend).length) return;
+  if (!Object.keys(pend).length) return;
   try {
-    await firebase.database().ref('gacha/official/shards').transaction(cur => addMap(cur || {}, pend));
+    await firebase.database().ref(path).transaction(cur => addMap(cur || {}, pend));
     savePending({});
-  } catch (e) { toast('대기 파편 반영에 실패했어요.'); }
+  } catch (e) {}
 }
 function grantShards(got){
-  if (FBS.sher && FBS.on){
-    firebase.database().ref('gacha/official/shards').transaction(cur => addMap(cur || {}, got))
+  if (FBS.on && FBS.uid){
+    const path = FBS.sher ? 'gacha/official/shards' : 'gacha/pending/' + FBS.uid;
+    firebase.database().ref(path).transaction(cur => addMap(cur || {}, got))
       .catch(() => { savePending(addMap(loadPending(), got)); renderShardPanel(); });
   } else {
-    savePending(addMap(loadPending(), got));   // 셰르 접속 때 반영
+    savePending(addMap(loadPending(), got));
   }
   renderShardPanel();
 }
 function renderShardPanel(){
   const box = document.getElementById('shardGrid'); if (!box) return;
-  const off = FBS.loaded ? FBS.shards : {};
-  const pend = loadPending();
-  const src = !FBS.uid ? '로그인 전 · 반영 대기만 표시' : FBS.sher ? '셰르 본 계정 (실시간)' : '셰르 본 계정 (실시간 열람)';
+  let vals, src;
+  if (!FBS.uid){ vals = loadPending(); src = '로그인 전 · 이 브라우저에 모아 둠'; }
+  else if (FBS.sher){ vals = FBS.loaded ? FBS.shards : {}; src = '셰르 본 계정 (실시간)'; }
+  else { vals = FBS.loaded ? FBS.mine : {}; src = '모은 파편 · 셰르 계정 접속 시 반영'; }
   document.getElementById('shardSrc').textContent = src;
-  box.innerHTML = SHARD_CHARS.map(c => `<div class="sh-row"><span>${c.name}</span><b>${off[c.id] || 0}${pend[c.id] ? ` <i>+${pend[c.id]} 대기</i>` : ''}</b></div>`).join('');
+  box.innerHTML = SHARD_CHARS.map(c => `<div class="sh-row"><span>${c.name}</span><b>${vals[c.id] || 0}</b></div>`).join('');
 }
 function kstDate(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
 function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
