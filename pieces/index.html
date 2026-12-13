@@ -144,6 +144,17 @@ button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
 @keyframes mfade{from{opacity:0}to{opacity:1}}
 @keyframes mpop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes mrow{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+/* 죄악 순서 기억 */
+.sn{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.sn-show{height:76px;display:flex;align-items:center;justify-content:center;font-family:var(--serif-kr);font-size:44px;font-weight:700;letter-spacing:.06em}
+.sn-show.pop span{animation:snpop .45s var(--ease)}
+@keyframes snpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.sn-pad{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+.sn-key{--c:#B08D57;flex:0 0 calc(25% - 6px);padding:14px 4px;font-size:15px;font-family:var(--serif-kr);border-color:var(--c);color:var(--ink)}
+.sn-key:hover:not(:disabled){background:color-mix(in srgb,var(--c) 22%,transparent)}
+.sn-key:disabled{opacity:.4}
+#snDots i.ok{background:var(--gold);border-color:var(--gold)}
+.sn #snDots{min-height:12px}
 </style>
 </head>
 <body>
@@ -233,9 +244,9 @@ const STORE_KEY = 'pieces_hub_v1';
 /* ---------- 게임 1 · 타이밍 돌파 ---------- */
 function runTiming(stage, api){
   const ROUNDS = 5;
-  const SWEEP  = [1700, 1400, 1200, 1000, 850];   // 라운드마다 빨라짐 (한 번 왕복하는 시간)
+  const SWEEP  = [3000, 2650, 2350, 2050, 1800];   // 라운드마다 빨라짐 (한 번 왕복하는 시간, ms)
   const ROUND_MAX = 8000;                          // 라운드 제한 (못 누르면 MISS)
-  const PERFECT = 0.06, GOOD = 0.18;               // 가운데 기준 거리 (0~1)
+  const PERFECT = 0.08, GOOD = 0.22;               // 가운데 기준 거리 (0~1)
   stage.innerHTML = `
     <div class="tm">
       <div class="tm-info"><span id="tmRound"></span><span id="tmHint">가운데에 맞춰 누르세요</span></div>
@@ -325,10 +336,118 @@ function runTiming(stage, api){
   };
 }
 
+
+/* ---------- 게임 2 · 죄악 순서 기억 ---------- */
+function runSin(stage, api){
+  const SINS = [
+    { k:'분노',   c:'#C2473C' }, { k:'색욕',   c:'#D7739A' }, { k:'우울', c:'#4C7FD9' },
+    { k:'나태',   c:'#8A8F4A' }, { k:'오만',   c:'#B08D57' }, { k:'탐식', c:'#5E9E6B' },
+    { k:'허무',   c:'#7D7F77' },
+  ];
+  const LENGTHS = [3, 4, 5];            // 라운드별 길이
+  const SHOW_MS = 900, GAP_MS = 350;    // 보여 주는 시간 / 사이 간격
+  const INPUT_MS = 4000;                // 한 번 누르는 제한 시간
+  stage.innerHTML = `
+    <div class="sn">
+      <div class="tm-info"><span id="snRound"></span><span id="snHint">기억하세요</span></div>
+      <div class="sn-show" id="snShow"><span>&nbsp;</span></div>
+      <div class="tm-dots" id="snDots"></div>
+      <div class="sn-pad" id="snPad"></div>
+    </div>`;
+  const $s = id => stage.querySelector('#' + id);
+  const pad = $s('snPad'), show = $s('snShow'), dots = $s('snDots');
+  SINS.forEach((x, i) => {
+    const b = document.createElement('button');
+    b.className = 'sn-key';
+    b.style.setProperty('--c', x.c);
+    b.textContent = x.k;
+    b.dataset.i = i;
+    b.disabled = true;
+    b.addEventListener('click', () => press(i));
+    pad.appendChild(b);
+  });
+
+  let timers = [], dead = false;
+  let round = 0, seq = [], idx = 0, inputTimer = 0;
+  const later = (fn, ms) => { const t = setTimeout(() => { if (!dead) fn(); }, ms); timers.push(t); return t; };
+  const lockPad = on => pad.querySelectorAll('button').forEach(b => b.disabled = !on);
+
+  function startRound(){
+    round++;
+    const len = LENGTHS[round - 1];
+    seq = Array.from({ length: len }, () => Math.floor(Math.random() * SINS.length));
+    idx = 0;
+    $s('snRound').textContent = `ROUND ${round} / ${LENGTHS.length} · ${len}개`;
+    $s('snHint').textContent = '기억하세요';
+    dots.innerHTML = seq.map(() => '<i></i>').join('');
+    lockPad(false);
+    // 순서를 한 개씩 보여 줌
+    let t = 500;
+    seq.forEach(v => {
+      later(() => flash(v), t);
+      t += SHOW_MS + GAP_MS;
+    });
+    later(() => {
+      show.innerHTML = '<span>&nbsp;</span>';
+      $s('snHint').textContent = '같은 순서로 누르세요';
+      lockPad(true);
+      armInput();
+    }, t);
+  }
+
+  function flash(i){
+    const x = SINS[i];
+    show.innerHTML = `<span style="color:${x.c}">${x.k}</span>`;
+    show.classList.remove('pop'); void show.offsetWidth; show.classList.add('pop');
+  }
+
+  function armInput(){
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(() => { if (!dead) fail(); }, INPUT_MS);
+    timers.push(inputTimer);
+  }
+
+  function press(i){
+    if (dead || pad.querySelector('button').disabled) return;
+    if (i !== seq[idx]) { fail(); return; }
+    dots.children[idx].classList.add('ok');
+    idx++;
+    if (idx >= seq.length){
+      clearTimeout(inputTimer);
+      lockPad(false);
+      if (round >= LENGTHS.length){
+        $s('snHint').textContent = '클리어';
+        later(() => api.finish(true), 700);
+      } else {
+        $s('snHint').textContent = '다음 라운드';
+        later(startRound, 900);
+      }
+    } else {
+      armInput();
+    }
+  }
+
+  function fail(){
+    if (dead) return;
+    clearTimeout(inputTimer);
+    lockPad(false);
+    $s('snHint').textContent = '틀렸어요';
+    later(() => api.finish(false), 700);
+  }
+
+  startRound();
+
+  return () => {
+    dead = true;
+    timers.forEach(clearTimeout);
+    clearTimeout(inputTimer);
+  };
+}
+
 /* ---------- 게임 등록표 ---------- */
 const GAMES = [
   { id:'timing', no:'01', name:'타이밍 돌파',    tag:'간단', ready:true,  desc:'움직이는 바를 가운데에서 멈춥니다.', run:runTiming },
-  { id:'sin',    no:'02', name:'죄악 순서 기억', tag:'간단', ready:false, desc:'죄악 심볼의 순서를 기억해 입력합니다.' },
+  { id:'sin',    no:'02', name:'죄악 순서 기억', tag:'간단', ready:true,  desc:'죄악 심볼의 순서를 기억해 입력합니다.', run:runSin },
   { id:'coin',   no:'03', name:'연속 동전',      tag:'간단', ready:false, desc:'동전의 앞뒤를 예측합니다.' },
   { id:'dice',   no:'04', name:'한계 주사위',    tag:'재미', ready:false, desc:'굴릴지 멈출지, 판단이 전부입니다.' },
   { id:'memory', no:'05', name:'기억의 회랑',    tag:'간단', ready:false, desc:'짝이 맞는 카드를 찾습니다.' },
