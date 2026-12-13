@@ -104,7 +104,7 @@ window.MD_DATA = (function () {
   /* ── 에고 기프트 (층 팩 01) ───────────────────────────────────── */
   const GIFTS = [
     // 이벤트 기프트 (상점에 나오지 않음)
-    { id: 'g_snack', name: '퀵 스낵', fx: '분노 스킬로 공격에 성공하면 대상에게 화상 1 부여', from: 'E01', kw: '화상', img: null, glyph: 'snack' },
+    { id: 'g_snack', name: '퀵 스낵', fx: '분노 스킬로 공격에 성공하면 대상에게 화상 1 부여', from: 'E01', kw: '화상', img: 'img/gift/snack.webp', glyph: 'snack' },
     { id: 'g_spear', name: '녹빛 창날', fx: '부여하는 진동 +1', from: 'E02', kw: '진동', img: 'img/gift/g06.webp' },
     { id: 'g_rose', name: '거짓된 하나', fx: '받는 출혈 수치 −1', from: 'E03', kw: '출혈', img: 'img/gift/g00.webp' },
     { id: 'g_weight', name: '구르는 추', fx: '속도가 2 이하이면 공격 위력 증가 1', from: 'E04', kw: '속도', img: 'img/gift/g04.webp' },
