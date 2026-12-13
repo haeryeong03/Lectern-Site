@@ -477,8 +477,8 @@ function runSin(stage, api){
 
 /* ---------- 게임 3 · 연속 동전 ---------- */
 function runCoin(stage, api){
-  const NEED = 5;      // 연속으로 맞혀야 하는 횟수
-  const LIVES = 3;     // 틀릴 수 있는 횟수
+  const NEED = 3;      // 맞혀야 하는 횟수 (연속 아님)
+  const TRIES = 5;     // 전체 기회 (이 중에서 NEED번 맞히면 클리어)
   const FLIP_MS = 1100;
   stage.innerHTML = `
     <div class="cn">
@@ -492,11 +492,11 @@ function runCoin(stage, api){
         <button class="cta" id="cnHeads">앞면</button>
         <button class="cta alt" id="cnTails">뒷면</button>
       </div>
-      <p class="tm-hint">${NEED}번 연속 맞히면 클리어 · 틀리면 연속이 끊기고 기회가 줄어듭니다</p>
+      <p class="tm-hint">기회 ${TRIES}번 중 ${NEED}번 맞히면 클리어 · 연속일 필요 없어요</p>
     </div>`;
   const $c = id => stage.querySelector('#' + id);
   const coin = $c('cnCoin'), msg = $c('cnMsg');
-  let streak = 0, lives = LIVES, angle = 0, busy = false, dead = false;
+  let hits = 0, used = 0, angle = 0, busy = false, dead = false;
   let timers = [];
   const later = (fn, ms) => { const t = setTimeout(() => { if (!dead) fn(); }, ms); timers.push(t); return t; };
 
@@ -508,8 +508,9 @@ function runCoin(stage, api){
   };
 
   function render(){
-    $c('cnStreak').textContent = `연속 ${streak} / ${NEED}`;
-    $c('cnLives').textContent = '기회 ' + '●'.repeat(lives) + '○'.repeat(LIVES - lives);
+    const left = TRIES - used;
+    $c('cnStreak').textContent = `맞춤 ${hits} / ${NEED}`;
+    $c('cnLives').textContent = '기회 ' + '●'.repeat(left) + '○'.repeat(used);
   }
 
   function setPick(on){
@@ -532,22 +533,21 @@ function runCoin(stage, api){
 
     later(() => {
       const hit = side === result;
+      used++;
       if (hit){
-        streak++;
+        hits++;
         msg.textContent = '맞았어요';
         msg.className = 'cn-msg good';
       } else {
-        streak = 0;
-        lives--;
         msg.textContent = '틀렸어요';
         msg.className = 'cn-msg bad';
       }
       render();
-      if (streak >= NEED){
+      if (hits >= NEED){
         later(() => api.finish(true), 700);
         return;
       }
-      if (lives <= 0){
+      if (TRIES - used < NEED - hits){     // 남은 기회로는 더 이상 맞춰도 NEED에 못 미침
         later(() => api.finish(false), 700);
         return;
       }
