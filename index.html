@@ -900,6 +900,8 @@ const MENU = [
    desc:'다른 세계의 나 — 인격과 E.G.O.를 거울 너머에서 끌어옵니다. 1회 100 광기.', accent:'#B08D57', accentL:'#9A7A45'},
   {id:'character', num:'04', kr:'캐릭터', en:'Personnel File',     sub:()=>`<span class="tag">NEW</span>인사 기록철 · 5개 분류`,
    desc:'랙턴 컴퍼니부터 Canto 등장인물까지 — 파일첩을 넘겨 인물 기록을 열람합니다. 🔒 기밀은 본인과 GM만.', accent:'#2E7D52', accentL:'#043A1E'},
+  {id:'pieces',    num:'06', kr:'파편 조정', en:'Fragment Tuning',   sub:()=>`<span class="tag">NEW</span>미니 게임 8종 · 하루 3회`,
+   desc:'가볍게 즐기는 랜덤 미니 게임 8종. 클리어하면 파편 5개 — 지정 플레이는 보상 없이 언제든.', accent:'#8E9AA6', accentL:'#6E7A86'},
   {id:'gallery',   num:'05', kr:'모음집', en:'Gallery',             sub:()=>`<span class="tag">NEW</span>Canto 앨범 · 일러스트 · BGM`,
    desc:'Canto마다 한 장의 앨범 — 본 장면의 일러스트와 들은 BGM을 모아 감상하고, 마음에 드는 곡을 로비 BGM으로.', accent:'#B08D57', accentL:'#9A7A45'},
 ];
@@ -917,6 +919,9 @@ const SPACES = {
   character:{ status:'인사 기록철 v1.0 연결', done:'LCB 13명 설정집 · 인격 목록 1~11 · E.G.O. 목록',
     mod:{bar:'전체', dnd:'끔', bgm:'로비 BGM 유지'},
     items:[['캐릭터 카드','깃발 배너 + 데이터 패널','캐릭터 컬러'],['인격 / E.G.O.','획득 여부 잠금/해제','등급별'],['🔒 비공개','본인 계정 + GM만','서버에서 확인']]},
+  pieces:{ status:'0단계 공통 틀 (시안)', done:'허브 · 무작위/지정 플레이 · 60초 타이머 · 하루 3회 제한 (테스트 게임만)',
+    mod:{bar:'작게', dnd:'끔', bgm:'로비 BGM 유지'},
+    items:[['0단계','공통 틀','허브 · 타이머 · 결과'],['1~8단계','게임 8종','간단 → 재미 순'],['보상','클리어 시 파편 5개','하루 3회 · 자정 리셋']]},
   gallery:{ status:'앨범 v1.0 연결', done:'—',
     mod:{bar:'작게', dnd:'끔', bgm:'선택한 곡'},
     items:[['일러스트','캐릭터별 일러스트집','고전 액자'],['BGM','해금한 곡 감상','재생 목록'],['해금','획득 · 열람 기록 기준','계정별']]},
@@ -1333,7 +1338,7 @@ document.addEventListener('change',e=>{ if(e.target.matches('[data-vol="sfx"]'))
    · 놓으면: 맞춘 공간으로 이동 / 아무것도 안 맞으면 제자리로 돌아감
    ========================================================= */
 const PIVOT={x:500,y:470}, TILT=56, SNAP=14; let REST=145;
-const STATION_ANG=[205,165,125,55,15];          // MENU 순서 (01 ~ 05)
+const STATION_ANG=[205,165,125,55,35,15];          // MENU 순서 (01 ~ 04, 06 파편 조정 35°, 05)
 const ST_R=480;
 const dial={ang:REST, target:REST, holding:false, cur:-1, committing:false, t0:performance.now()};
 const norm=a=>((a%360)+360)%360;
@@ -1678,6 +1683,7 @@ const FRAMES={
   story:  {src:()=>'story/index.html?u='+encodeURIComponent(me().label+' / '+me().roleText)+'#story', bar:false, bgm:'pause'},
   dungeon:{src:()=>'dungeon/index.html?theme='+prefs.theme, bar:true, bgm:'keep'},
   gacha:  {src:()=>'gacha/index.html#gacha', bar:true, bgm:'keep', live:true},
+  pieces: {src:()=>'pieces/index.html?theme='+prefs.theme, bar:true, bgm:'keep'},
   gallery:{src:()=>'gallery/index.html?theme='+prefs.theme+(DEMO?'&demo=1&role='+me().role:''), bar:true, bgm:'keep'},
   character:{src:()=>'character/index.html?theme='+prefs.theme+(DEMO?'&demo=1&'+demoViewerQS():'')+(pendingChar&&pendingChar.id?'#'+encodeURIComponent(pendingChar.id):''), bar:true, bgm:'keep'},
   admin:  {src:()=>'pda/index.html?embed=admin', bar:true, bgm:'keep', live:true},
