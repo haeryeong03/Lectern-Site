@@ -1,93 +1,192 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>파편 조정 — 0단계 (공통 틀)</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lectern Company — 파편 조정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<script>
+  (function(){ var q=new URLSearchParams(location.search), t=q.get('theme');
+    if(!t){ try{ t=JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme; }catch(e){} }
+    document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
+</script>
+<script src="../lc-bridge.js"></script>
 <style>
-  :root { --brass:#b8914a; --brass-hi:#e7c77a; --ink:#0f1820; --paper:#eae3d2; --red:#c2473c; --green:#6fb37a; }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% 0%, #1d2b38, #0a1016 70%); color:var(--paper); font-family:"Malgun Gothic", system-ui, sans-serif; display:flex; justify-content:center; }
-  #app { width:100%; max-width:520px; padding:20px 16px 40px; }
-  h1 { font-size:22px; letter-spacing:.08em; color:var(--brass-hi); margin:8px 0 4px; }
-  .sub { font-size:12px; opacity:.6; margin-bottom:18px; }
-  .panel { border:1px solid rgba(184,145,74,.45); background:rgba(10,16,22,.75); padding:16px; border-radius:6px; margin-bottom:14px; }
-  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .count { font-size:28px; color:var(--brass-hi); font-weight:700; }
-  button { font:inherit; cursor:pointer; background:transparent; color:var(--paper); border:1px solid var(--brass); padding:10px 14px; border-radius:4px; }
-  button:hover:not(:disabled) { background:rgba(184,145,74,.18); }
-  button:disabled { opacity:.35; cursor:not-allowed; }
-  button.primary { background:var(--brass); color:var(--ink); font-weight:700; }
-  .games { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .games button { text-align:left; font-size:14px; }
-  .games button small { display:block; opacity:.6; font-size:11px; margin-top:4px; }
-  .timer { height:8px; background:rgba(255,255,255,.1); border-radius:4px; overflow:hidden; margin:10px 0; }
-  .timer > i { display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--brass),var(--brass-hi)); }
-  .stage { min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; }
-  .result-clear { color:var(--green); font-size:22px; font-weight:700; }
-  .result-fail { color:var(--red); font-size:22px; font-weight:700; }
-  .note { font-size:12px; opacity:.6; line-height:1.6; }
-  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--brass); color:var(--ink); padding:10px 16px; border-radius:4px; font-weight:700; opacity:0; transition:opacity .3s; pointer-events:none; }
-  .toast.on { opacity:1; }
-  .hidden { display:none !important; }
-  .back { margin-bottom:12px; }
+:root{
+  --serif-en:'Cormorant Garamond','Noto Serif KR',serif;
+  --serif-kr:'Noto Serif KR','Cormorant Garamond',serif;
+  --sans:'Pretendard','Noto Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono','Noto Sans KR',monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+html[data-theme="dark"]{
+  --bg:#121412; --bg2:#0d0f0d; --panel:#1C1F1C; --panel2:#232723;
+  --ink:#E9E4D8; --ink2:#B9B4A8; --ink3:#7d7f77;
+  --line:#5A5C55; --line2:#33362f;
+  --brass:#B08D57; --brass2:#d4b47c; --gold:#d9b878;
+  --green:#4E9A6B; --red:#E04450; --glow:rgba(212,180,124,.18);
+}
+html[data-theme="light"]{
+  --bg:#EDE8DD; --bg2:#e3ddcf; --panel:#F6F2EA; --panel2:#fbf8f2;
+  --ink:#1C1C1A; --ink2:#4a4842; --ink3:#8C877C;
+  --line:#b9b3a4; --line2:#d6d0c2;
+  --brass:#8c6d3a; --brass2:#a9823f; --gold:#8c6d3a;
+  --green:#2E7D52; --red:#B8322E; --glow:rgba(140,109,58,.14);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,var(--panel2),var(--bg) 60%,var(--bg2));color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.shell{max-width:760px;margin:0 auto;padding:28px 20px 56px;min-height:100%}
+[hidden]{display:none!important}
+
+/* 머리글 */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--ink3);display:flex;align-items:center;gap:10px}
+.kicker::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+h1{font-family:var(--serif-kr);font-weight:700;font-size:30px;letter-spacing:.02em;margin:10px 0 4px}
+.lede{font-size:13px;color:var(--ink2);margin:0 0 22px;line-height:1.6}
+
+/* 패널 */
+.panel{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line2);border-radius:4px;padding:18px 20px;margin-bottom:14px;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.panel::before,.panel::after{content:"";position:absolute;width:10px;height:10px;border-color:var(--brass);border-style:solid;opacity:.7}
+.panel::before{top:-1px;left:-1px;border-width:1px 0 0 1px}
+.panel::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--brass2);margin-bottom:10px}
+
+/* 횟수 */
+.quota{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.quota .num{font-family:var(--serif-en);font-size:40px;font-weight:600;line-height:1;color:var(--gold)}
+.quota .num small{font-size:18px;color:var(--ink3);margin-left:4px}
+.pips{display:flex;gap:8px}
+.pip{width:28px;height:28px;border:1px solid var(--brass);transform:rotate(45deg);background:transparent;transition:background .4s var(--ease),box-shadow .4s}
+.pip.on{background:var(--brass);box-shadow:0 0 14px var(--glow)}
+.quota .rule{font-size:12px;color:var(--ink2);text-align:right;line-height:1.7}
+
+/* 버튼 */
+button{font:inherit;color:var(--ink);cursor:pointer;background:transparent;border:1px solid var(--brass);padding:11px 16px;border-radius:2px;letter-spacing:.04em;transition:background .25s,color .25s,transform .15s}
+button:hover:not(:disabled){background:var(--glow)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line)}
+.cta{width:100%;background:var(--brass);color:#121412;border-color:var(--brass2);font-weight:700;font-size:15px;padding:14px}
+.cta:hover:not(:disabled){background:var(--brass2);color:#121412}
+.ghost{border-color:var(--line);color:var(--ink2);font-size:13px}
+
+/* 목록 */
+.list-head{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 10px}
+.list-head b{font-family:var(--serif-kr);font-size:17px;font-weight:500}
+.list-head span{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:.12em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px 14px 12px;background:var(--panel);border-color:var(--line2);position:relative;overflow:hidden}
+.card:hover:not(:disabled){border-color:var(--brass)}
+.card .no{font-family:var(--mono);font-size:10px;color:var(--ink3);letter-spacing:.18em}
+.card .nm{font-family:var(--serif-kr);font-size:16px;font-weight:500}
+.card .ds{font-size:12px;color:var(--ink2);line-height:1.5}
+.card .tg{position:absolute;top:12px;right:12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--brass2)}
+.card.soon .nm{color:var(--ink3)}
+.card .st{margin-top:auto;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink3)}
+.card.ready .st{color:var(--green)}
+
+.foot{font-size:11px;color:var(--ink3);text-align:center;margin-top:26px;letter-spacing:.04em;line-height:1.7}
+
+/* 플레이 */
+.play-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.play-head .t{font-family:var(--serif-kr);font-size:22px;font-weight:700}
+.play-head .m{font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:.12em;margin-top:4px}
+.clock{font-family:var(--mono);font-size:22px;color:var(--gold);min-width:64px;text-align:right}
+.clock small{font-size:11px;color:var(--ink3);margin-left:2px}
+.bar{height:3px;background:var(--line2);position:relative;margin-bottom:16px;overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--brass),var(--brass2));box-shadow:0 0 10px var(--glow);width:100%}
+.stage{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+
+/* 결과 */
+.res-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--ink3)}
+.res-title{font-family:var(--serif-kr);font-size:40px;font-weight:700;margin:10px 0 6px}
+.res-title.clear{color:var(--green)}
+.res-title.fail{color:var(--red)}
+.res-note{font-size:13px;color:var(--ink2);line-height:1.7;max-width:460px}
+.shard-get{font-family:var(--mono);font-size:13px;color:var(--gold);letter-spacing:.08em;margin-top:6px}
+
+.note{font-size:12px;color:var(--ink3);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,8px);background:var(--panel2);color:var(--ink);border:1px solid var(--brass);padding:10px 16px;font-size:13px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 타이밍 돌파 */
+.tm{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.tm-info{width:100%;display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--ink2)}
+.tm-track{position:relative;width:100%;height:64px;background:var(--bg2);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.tm-zone{position:absolute;top:0;bottom:0}
+.tm-zone.good{background:rgba(78,154,107,.22)}
+.tm-zone.perfect{background:rgba(212,180,124,.55);box-shadow:0 0 18px var(--glow)}
+.tm-mark{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;background:var(--ink);box-shadow:0 0 12px var(--ink)}
+.tm-judge{height:34px;font-family:var(--serif-en);font-size:28px;font-weight:600;letter-spacing:.1em;transition:opacity .2s}
+.tm-judge.PERFECT{color:var(--gold)}
+.tm-judge.GOOD{color:var(--green)}
+.tm-judge.MISS{color:var(--red)}
+.tm-hint{font-size:12px;color:var(--ink3)}
+.tm-dots{display:flex;gap:10px}
+.tm-dots i{width:12px;height:12px;border:1px solid var(--line);transform:rotate(45deg)}
+.tm-dots i.PERFECT{background:var(--gold);border-color:var(--gold)}
+.tm-dots i.GOOD{background:var(--green);border-color:var(--green)}
+.tm-dots i.MISS{background:var(--red);border-color:var(--red)}
 </style>
 </head>
 <body>
-<div id="app">
+<div class="shell">
 
-  <!-- 허브 화면 -->
+  <!-- 허브 -->
   <section id="hub">
+    <div class="kicker">[ MODULE 06 · FRAGMENT TUNING ]</div>
     <h1>파편 조정</h1>
-    <div class="sub">미니 게임 · 1회 최대 60초 · 하루 3회 (자정 KST 리셋)</div>
+    <p class="lede">가볍게 즐기는 미니 게임 8종. 클리어하면 캐릭터 파편 5개를 받습니다.<br>하루 3회, 자정(KST)에 초기화됩니다.</p>
 
-    <div class="panel">
-      <div class="row">
-        <div>
-          <div class="note">오늘 남은 파편 조정 횟수</div>
-          <div class="count" id="remain">3 / 3</div>
-        </div>
-        <div class="note" style="text-align:right">클리어 시에만<br>파편 5개</div>
+    <div class="panel quota">
+      <div>
+        <div class="label">TODAY · 파편 조정 횟수</div>
+        <div class="num" id="remain">3<small>/ 3</small></div>
+      </div>
+      <div style="text-align:right">
+        <div class="pips" id="pips"></div>
+        <div class="rule" style="margin-top:10px">클리어 시에만 파편 5개<br>지정 플레이는 보상 없음</div>
       </div>
     </div>
 
     <div class="panel">
-      <div class="note" style="margin-bottom:10px">무작위 플레이 (보상 있음 · 횟수 차감)</div>
-      <button class="primary" id="btnRandom" style="width:100%">무작위로 시작</button>
+      <div class="label">RANDOM</div>
+      <button class="cta" id="btnRandom">무작위로 시작</button>
     </div>
 
-    <div class="panel">
-      <div class="note" style="margin-bottom:10px">지정 플레이 (보상 없음 · 횟수 무관)</div>
-      <div class="games" id="gameList"></div>
-    </div>
+    <div class="list-head"><b>지정 플레이</b><span>보상 없음 · 횟수 무관</span></div>
+    <div class="grid" id="gameList"></div>
 
-    <div class="note">0단계: 공통 틀만 확인하는 화면이에요. 실제 게임은 1~8단계에서 붙어요.</div>
+    <p class="foot">1회 플레이는 최대 60초입니다.<br>지정 플레이는 파편을 주지 않으니 자유롭게 즐기세요.</p>
   </section>
 
-  <!-- 플레이 화면 -->
-  <section id="play" class="hidden">
-    <button class="back" id="btnBack">‹ 파편 조정으로</button>
-    <h1 id="playTitle">—</h1>
-    <div class="sub" id="playMode">—</div>
-    <div class="timer"><i id="timerBar"></i></div>
-    <div class="note" id="timeLeft" style="text-align:right">60초</div>
-
-    <div class="panel stage" id="stage">
-      <!-- 게임이 여기에 그려짐 -->
+  <!-- 플레이 -->
+  <section id="play" hidden>
+    <div class="play-head">
+      <div>
+        <div class="t" id="playTitle">—</div>
+        <div class="m" id="playMode">—</div>
+      </div>
+      <div class="clock" id="clock">60<small>초</small></div>
     </div>
-
-    <div class="row" style="justify-content:center">
-      <button id="btnGiveUp">포기</button>
+    <div class="bar"><i id="timerBar"></i></div>
+    <div class="panel stage" id="stage"></div>
+    <div style="display:flex;justify-content:center;margin-top:14px">
+      <button class="ghost" id="btnGiveUp">포기하기</button>
     </div>
   </section>
 
-  <!-- 결과 화면 -->
-  <section id="result" class="hidden">
+  <!-- 결과 -->
+  <section id="result" hidden>
     <div class="panel stage">
-      <div id="resultText" class="result-clear">클리어!</div>
-      <div class="note" id="resultNote">—</div>
-      <div class="row" style="justify-content:center">
-        <button class="primary" id="btnToHub">파편 조정으로</button>
+      <div class="res-kicker" id="resKicker">RESULT</div>
+      <div class="res-title" id="resultText">클리어</div>
+      <div class="res-note" id="resultNote">—</div>
+      <div class="shard-get" id="shardGet"></div>
+      <div style="margin-top:10px;width:100%;max-width:260px">
+        <button class="cta" id="btnToHub">파편 조정으로</button>
       </div>
     </div>
   </section>
@@ -96,169 +195,246 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ========== 0단계: 공통 틀 ========== */
+/* =========================================================
+   파편 조정 — 공통 틀 + 게임 등록표
+   · 게임 하나 = { id, no, name, tag, desc, ready, run(stage, api) }
+   · run은 정리 함수(cleanup)를 돌려줘야 함. 끝낼 때 api.finish(클리어 여부)
+   · ready:false 게임은 목록에 '준비 중'으로만 보이고 무작위 뽑기에서 빠짐
+   ========================================================= */
 
 const DAILY_LIMIT = 3;
 const TIME_LIMIT_MS = 60000;
 const REWARD_FRAGMENTS = 5;
-const STORE_KEY = 'pieces_hub_v0';
+const STORE_KEY = 'pieces_hub_v1';
 
-// 8종 등록표 (게임 구현은 1~8단계에서 교체). 지금은 '테스트 게임'으로 틀만 확인
+/* ---------- 게임 1 · 타이밍 돌파 ---------- */
+function runTiming(stage, api){
+  const ROUNDS = 5;
+  const SWEEP  = [1700, 1400, 1200, 1000, 850];   // 라운드마다 빨라짐 (한 번 왕복하는 시간)
+  const ROUND_MAX = 8000;                          // 라운드 제한 (못 누르면 MISS)
+  const PERFECT = 0.06, GOOD = 0.18;               // 가운데 기준 거리 (0~1)
+  stage.innerHTML = `
+    <div class="tm">
+      <div class="tm-info"><span id="tmRound"></span><span id="tmHint">가운데에 맞춰 누르세요</span></div>
+      <div class="tm-track">
+        <div class="tm-zone good" id="tmGood"></div>
+        <div class="tm-zone perfect" id="tmPerfect"></div>
+        <div class="tm-mark" id="tmMark"></div>
+      </div>
+      <div class="tm-judge" id="tmJudge">&nbsp;</div>
+      <div class="tm-dots" id="tmDots"></div>
+      <button class="cta" id="tmPress" style="max-width:260px">누른다</button>
+      <p class="tm-hint">스페이스 · 엔터 · 클릭 · 5번 중 4번 이상 GOOD 이상이면 클리어</p>
+    </div>`;
+
+  const $t = id => stage.querySelector('#' + id);
+  const mark = $t('tmMark'), judge = $t('tmJudge'), dots = $t('tmDots');
+  // 가운데 기준 존 위치 (거리 D이면 가운데 ±D/2 범위)
+  const setZone = (el, D) => { el.style.left = ((0.5 - D/2) * 100) + '%'; el.style.width = (D * 100) + '%'; };
+  setZone($t('tmGood'), GOOD);
+  setZone($t('tmPerfect'), PERFECT);
+  for (let i = 0; i < ROUNDS; i++) dots.insertAdjacentHTML('beforeend', '<i></i>');
+
+  let round = 0, active = false, dead = false;
+  let roundStart = 0, rafId = 0, maxTimer = 0, nextTimer = 0;
+  const results = [];
+
+  const tri = (t, sweep) => { const ph = (t % sweep) / sweep; return ph < 0.5 ? ph * 2 : (1 - ph) * 2; };
+
+  function tick(){
+    if (!active || dead) return;
+    const t = performance.now() - roundStart;
+    mark.style.left = (tri(t, SWEEP[round - 1]) * 100) + '%';
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function beginRound(){
+    round++;
+    $t('tmRound').textContent = `ROUND ${round} / ${ROUNDS}`;
+    judge.textContent = ' ';
+    active = true;
+    roundStart = performance.now();
+    tick();
+    maxTimer = setTimeout(() => press(true), ROUND_MAX);
+  }
+
+  function press(timedOut){
+    if (!active || dead) return;
+    active = false;
+    cancelAnimationFrame(rafId);
+    clearTimeout(maxTimer);
+    let grade = 'MISS';
+    if (!timedOut){
+      const t = performance.now() - roundStart;
+      const d = Math.abs(tri(t, SWEEP[round - 1]) - 0.5) * 2;
+      grade = d <= PERFECT ? 'PERFECT' : d <= GOOD ? 'GOOD' : 'MISS';
+    }
+    results.push(grade);
+    judge.textContent = grade;
+    judge.className = 'tm-judge ' + grade;
+    dots.children[round - 1].className = grade;
+    nextTimer = setTimeout(() => {
+      if (dead) return;
+      if (round >= ROUNDS) finishAll();
+      else beginRound();
+    }, 800);
+  }
+
+  function finishAll(){
+    const ok = results.filter(g => g !== 'MISS').length >= 4;
+    $t('tmHint').textContent = ok ? '클리어' : '실패';
+    nextTimer = setTimeout(() => { if (!dead) api.finish(ok); }, 700);
+  }
+
+  const onKey = e => {
+    if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); press(false); }
+  };
+  $t('tmPress').addEventListener('click', () => press(false));
+  document.addEventListener('keydown', onKey);
+
+  beginRound();
+
+  // 정리 함수: 프레임이 끝내거나 포기할 때 호출
+  return () => {
+    dead = true; active = false;
+    cancelAnimationFrame(rafId); clearTimeout(maxTimer); clearTimeout(nextTimer);
+    document.removeEventListener('keydown', onKey);
+  };
+}
+
+/* ---------- 게임 등록표 ---------- */
 const GAMES = [
-  { id:'timing',  name:'타이밍 돌파',     tag:'간단' },
-  { id:'sin',     name:'죄악 순서 기억',  tag:'간단' },
-  { id:'coin',    name:'연속 동전',       tag:'간단' },
-  { id:'dice',    name:'한계 주사위',     tag:'재미' },
-  { id:'memory',  name:'기억의 회랑',     tag:'간단' },
-  { id:'gate',    name:'양문 맞추기',     tag:'간단' },
-  { id:'scale',   name:'저울 맞추기',     tag:'재미' },
-  { id:'catch',   name:'파편 줍기',       tag:'재미' },
+  { id:'timing', no:'01', name:'타이밍 돌파',    tag:'간단', ready:true,  desc:'움직이는 바를 가운데에서 멈춥니다.', run:runTiming },
+  { id:'sin',    no:'02', name:'죄악 순서 기억', tag:'간단', ready:false, desc:'죄악 심볼의 순서를 기억해 입력합니다.' },
+  { id:'coin',   no:'03', name:'연속 동전',      tag:'간단', ready:false, desc:'동전의 앞뒤를 예측합니다.' },
+  { id:'dice',   no:'04', name:'한계 주사위',    tag:'재미', ready:false, desc:'굴릴지 멈출지, 판단이 전부입니다.' },
+  { id:'memory', no:'05', name:'기억의 회랑',    tag:'간단', ready:false, desc:'짝이 맞는 카드를 찾습니다.' },
+  { id:'gate',   no:'06', name:'양문 맞추기',    tag:'간단', ready:false, desc:'잠금 문양을 목표대로 멈춥니다.' },
+  { id:'scale',  no:'07', name:'저울 맞추기',    tag:'재미', ready:false, desc:'추를 올려 목표 기울기를 맞춥니다.' },
+  { id:'catch',  no:'08', name:'파편 줍기',      tag:'재미', ready:false, desc:'맞는 파편만 받아 냅니다.' },
 ];
 
-// 구현 전 자리표시: 아무 게임이나 '클리어 / 실패' 버튼으로 결과만 확인
-function placeholderGame(stage, game, onEnd) {
-  stage.innerHTML = `
-    <div class="note">[${game.name}] 게임 자리</div>
-    <div class="note">이 화면은 틀 확인용이에요.</div>
-    <div class="row" style="justify-content:center">
-      <button id="fakeClear">클리어 (테스트)</button>
-      <button id="fakeFail">실패 (테스트)</button>
-    </div>`;
-  stage.querySelector('#fakeClear').onclick = () => onEnd(true);
-  stage.querySelector('#fakeFail').onclick  = () => onEnd(false);
+/* ---------- 저장 (브라우저) ---------- */
+function kstDate(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
+function saveStore(s){ try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {} }
+function getUsedToday(){ const s = loadStore(); return s.day === kstDate() ? (s.used || 0) : 0; }
+function addUsedToday(){
+  const s = loadStore(), today = kstDate();
+  saveStore({ ...s, day: today, used: (s.day === today ? (s.used || 0) : 0) + 1 });
 }
+function getShardStub(){ return loadStore().shardStub || 0; }
+function addShardStub(n){ const s = loadStore(); saveStore({ ...s, shardStub: (s.shardStub || 0) + n }); }
 
-/* ---- 저장 (브라우저) ---- */
-function kstDate() {
-  // 자정 KST 기준 날짜 문자열
-  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-}
-function loadStore() {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
-}
-function saveStore(s) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {}
-}
-function getUsedToday() {
-  const s = loadStore();
-  if (s.day !== kstDate()) return 0;          // 날짜가 바뀌면 자동 리셋
-  return s.used || 0;
-}
-function addUsedToday() {
-  const s = loadStore();
-  const today = kstDate();
-  const used = (s.day === today ? (s.used || 0) : 0) + 1;
-  saveStore({ ...s, day: today, used });
-}
-function getFragmentStub() { return loadStore().fragmentsStub || 0; }   // 실제 파편은 gacha grants 연결 (추후)
-function addFragmentStub(n) {
-  const s = loadStore();
-  saveStore({ ...s, fragmentsStub: (s.fragmentsStub || 0) + n });
-}
-
-/* ---- 화면 ---- */
+/* ---------- 화면 ---------- */
 const $ = id => document.getElementById(id);
-function show(id) {
-  ['hub','play','result'].forEach(x => $(x).classList.toggle('hidden', x !== id));
-}
-function toast(msg) {
+function show(id){ ['hub','play','result'].forEach(x => $(x).hidden = (x !== id)); window.scrollTo(0, 0); }
+function toast(msg){
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1600);
 }
 
-function renderHub() {
-  const used = getUsedToday();
-  const left = Math.max(0, DAILY_LIMIT - used);
-  $('remain').textContent = `${left} / ${DAILY_LIMIT}`;
-  $('btnRandom').disabled = left === 0;
-  $('btnRandom').textContent = left === 0 ? '오늘 횟수를 모두 썼어요' : '무작위로 시작';
+function renderHub(){
+  const used = getUsedToday(), left = Math.max(0, DAILY_LIMIT - used);
+  $('remain').innerHTML = `${left}<small>/ ${DAILY_LIMIT}</small>`;
+  $('pips').innerHTML = Array.from({ length: DAILY_LIMIT }, (_, i) =>
+    `<span class="pip ${i < left ? 'on' : ''}"></span>`).join('');
+  const hasReady = GAMES.some(g => g.ready);
+  $('btnRandom').disabled = left === 0 || !hasReady;
+  $('btnRandom').textContent = !hasReady ? '준비 중' : left === 0 ? '오늘 횟수를 모두 썼어요' : '무작위로 시작';
 }
 
-function buildGameList() {
+function buildGameList(){
   const box = $('gameList');
   box.innerHTML = '';
   GAMES.forEach(g => {
     const b = document.createElement('button');
-    b.innerHTML = `${g.name}<small>${g.tag} · 보상 없음</small>`;
-    b.onclick = () => startGame(g, 'choice');
+    b.className = 'card ' + (g.ready ? 'ready' : 'soon');
+    b.disabled = !g.ready;
+    b.innerHTML = `
+      <span class="no">GAME ${g.no}</span>
+      <span class="tg">${g.tag}</span>
+      <span class="nm">${g.name}</span>
+      <span class="ds">${g.desc}</span>
+      <span class="st">${g.ready ? '▶ PLAY' : '준비 중'}</span>`;
+    if (g.ready) b.onclick = () => startGame(g, 'choice');
     box.appendChild(b);
   });
 }
 
-/* ---- 진행 ---- */
-let current = null;   // { game, mode, timer, startedAt, done }
+/* ---------- 진행 ---------- */
+let current = null;   // { game, mode, startedAt, done, timer, stop }
 
-function startGame(game, mode) {
-  if (mode === 'random') {
-    if (getUsedToday() >= DAILY_LIMIT) { toast('오늘 횟수를 모두 썼어요'); return; }
-    addUsedToday();   // 횟수는 시작 시점에 차감 (포기해도 차감)
+function startGame(game, mode){
+  if (!game.run) { toast('아직 준비 중인 게임이에요'); return; }
+  if (mode === 'random'){
+    if (getUsedToday() >= DAILY_LIMIT){ toast('오늘 횟수를 모두 썼어요'); return; }
+    addUsedToday();   // 횟수는 시작할 때 차감 (포기해도 차감)
   }
-  current = { game, mode, startedAt: Date.now(), done: false, timer: null };
+  current = { game, mode, startedAt: Date.now(), done: false, timer: null, stop: null };
 
   $('playTitle').textContent = game.name;
-  $('playMode').textContent = mode === 'random'
-    ? '무작위 플레이 · 클리어 시 파편 5개'
-    : '지정 플레이 · 보상 없음';
+  $('playMode').textContent = mode === 'random' ? 'RANDOM · 클리어 시 파편 5개' : 'CHOSEN · 보상 없음';
+  $('stage').innerHTML = '';
   show('play');
 
-  const stage = $('stage');
-  placeholderGame(stage, game, ok => finish(ok, false));
+  const api = { finish: ok => finish(ok, false) };
+  current.stop = game.run($('stage'), api) || null;
 
-  const bar = $('timerBar');
+  const bar = $('timerBar'), clock = $('clock');
   current.timer = setInterval(() => {
-    const elapsed = Date.now() - current.startedAt;
-    const left = Math.max(0, TIME_LIMIT_MS - elapsed);
+    if (!current || current.done) return;
+    const left = Math.max(0, TIME_LIMIT_MS - (Date.now() - current.startedAt));
     bar.style.width = (left / TIME_LIMIT_MS * 100) + '%';
-    $('timeLeft').textContent = Math.ceil(left / 1000) + '초';
+    clock.innerHTML = Math.ceil(left / 1000) + '<small>초</small>';
     if (left <= 0) finish(false, true);
   }, 100);
 }
 
-function finish(cleared, timeout) {
+function finish(cleared, timeout){
   if (!current || current.done) return;
   current.done = true;
   clearInterval(current.timer);
+  if (typeof current.stop === 'function') current.stop();
 
   const { mode } = current;
-  let note = '';
-  if (cleared && mode === 'random') {
-    addFragmentStub(REWARD_FRAGMENTS);
-    note = `파편 ${REWARD_FRAGMENTS}개를 받았어요. (현재 임시 합계 ${getFragmentStub()}개)`;
-  } else if (cleared) {
-    note = '지정 플레이는 보상이 없어요.';
-  } else if (timeout) {
-    note = '시간 초과로 실패했어요. 보상은 없어요.';
+  let note;
+  if (cleared && mode === 'random'){
+    addShardStub(REWARD_FRAGMENTS);
+    $('shardGet').textContent = `+ 파편 ${REWARD_FRAGMENTS}`;
+    note = '무작위 플레이를 클리어했어요. 파편은 캐릭터 기록에 더해집니다.';
   } else {
-    note = '실패했어요. 보상은 없어요.';
+    $('shardGet').textContent = '';
+    if (cleared) note = '지정 플레이를 클리어했어요. 보상은 없습니다.';
+    else if (timeout) note = '시간이 다 되었어요. 다시 도전할 수 있어요.';
+    else note = '포기했어요. 다시 도전할 수 있어요.';
   }
-  if (!cleared && mode === 'random') note += ' (오늘 횟수는 이미 사용됐어요)';
+  if (!cleared && mode === 'random') note += ' 오늘 횟수는 이미 사용됐어요.';
 
-  $('resultText').textContent = cleared ? '클리어!' : '실패';
-  $('resultText').className = cleared ? 'result-clear' : 'result-fail';
+  $('resKicker').textContent = current.game.name.toUpperCase();
+  $('resultText').textContent = cleared ? '클리어' : '실패';
+  $('resultText').className = 'res-title ' + (cleared ? 'clear' : 'fail');
   $('resultNote').textContent = note;
   show('result');
   current = null;
 }
 
-function giveUp() {
-  if (!current) return;
-  finish(false, false);
-}
+function giveUp(){ if (current) finish(false, false); }
 
-/* ---- 이벤트 ---- */
+/* ---------- 이벤트 ---------- */
 $('btnRandom').onclick = () => {
-  const pick = GAMES[Math.floor(Math.random() * GAMES.length)];
+  const pool = GAMES.filter(g => g.ready);
+  if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
   toast(`무작위: ${pick.name}`);
   startGame(pick, 'random');
 };
-$('btnBack').onclick = () => { giveUp(); renderHub(); show('hub'); };
-$('btnGiveUp').onclick = () => { giveUp(); };
+$('btnGiveUp').onclick = giveUp;
 $('btnToHub').onclick = () => { renderHub(); show('hub'); };
 
 buildGameList();
 renderHub();
 show('hub');
 </script>
-<script src="../lc-bridge.js"></script>
 </body>
 </html>
