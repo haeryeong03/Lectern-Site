@@ -2219,6 +2219,34 @@ async function seedAll(){
   upd['official']=p;
   await S.db.ref('gacha').update(upd);
 }
+/* 카탈로그 → DB 동기화 (관리자). 변경이 없으면 null, 있으면 {add,ch} 반환 */
+async function syncCatalog(show){
+  const upd={}; let add=0, ch=0;
+  (window.LC_CATALOG||[]).forEach(x=>{ const cur=S.items.get(x.id); const d=catalogItemDoc(x);
+    if(!cur){ upd[x.id]=d; add++; return; }
+    ['name','grade','char','pool','season','tag','tier','base','img','unreleased'].forEach(k=>{ const v=d[k]===undefined?null:d[k]; if((cur[k]??null)!==v){ upd[x.id+'/'+k]=v; ch++; } });
+  });
+  if(!Object.keys(upd).length){ if(show) toast('이미 카탈로그와 같습니다'); return null; }
+  try{ await S.db.ref('gacha/items').update(upd); if(show) toast(`추가 ${add} · 수정 ${ch}`); return {add,ch}; }
+  catch(e){ if(show) toast('동기화 실패 ('+(e.code||e.message)+')',1); throw e; }
+}
+/* 1회성 운영 설정 이관 — 메인 관리자가 로그인하면 한 번만 실행 (DB 설정에 남은 시즌 2를 시즌 3으로 바꾸고 카탈로그를 맞춤) */
+const CONFIG_MIGRATIONS=[{key:'s3_season', season:{no:3, name:'SEASON 3'}}];
+let _cfgMigBusy=false;
+async function runConfigMigrations(){
+  if(_cfgMigBusy || !S.db || !S.isMainGM || !S.cfgRaw || !S.itemsReady) return;
+  const done=S.cfgRaw.mig||{};
+  const todo=CONFIG_MIGRATIONS.filter(m=>!done[m.key]);
+  if(!todo.length) return;
+  _cfgMigBusy=true;
+  try{
+    const upd={};
+    todo.forEach(m=>{ upd['season/no']=m.season.no; upd['season/name']=m.season.name; upd['mig/'+m.key]=true; });
+    await S.db.ref('gacha/config').update(upd);
+    await syncCatalog(false);
+  }catch(e){ console.warn('config migration',e); }
+  _cfgMigBusy=false;
+}
 function bindAdmin(){
   $('#seedBtn').onclick=()=>{
     const el=document.createElement('div'); el.className='modal';
@@ -2226,15 +2254,7 @@ function bindAdmin(){
     el.onclick=async e=>{ if(e.target===el||e.target.closest('[data-x]')) return el.remove(); if(e.target.closest('[data-ok]')){ el.remove(); try{ await seedAll(); toast('초기 데이터를 기록했습니다'); }catch(err){ toast('기록 실패 — 보안 규칙을 확인하세요 ('+(err.code||err.message)+')',1); } } };
     document.body.appendChild(el);
   };
-  $('#syncBtn').onclick=async()=>{
-    const upd={}; let add=0, ch=0;
-    (window.LC_CATALOG||[]).forEach(x=>{ const cur=S.items.get(x.id); const d=catalogItemDoc(x);
-      if(!cur){ upd[x.id]=d; add++; return; }
-      ['name','grade','char','pool','season','tag','tier','base','img','unreleased'].forEach(k=>{ const v=d[k]===undefined?null:d[k]; if((cur[k]??null)!==v){ upd[x.id+'/'+k]=v; ch++; } });
-    });
-    if(!Object.keys(upd).length) return toast('이미 카탈로그와 같습니다');
-    try{ await S.db.ref('gacha/items').update(upd); toast(`추가 ${add} · 수정 ${ch}`); }catch(e){ toast('동기화 실패 ('+(e.code||e.message)+')',1); }
-  };
+  $('#syncBtn').onclick=()=>syncCatalog(true).catch(()=>{});
   $('#gBtn').onclick=async()=>{
     const amt=Math.round(Number($('#gAmt').value)||0); if(!amt) return;
     try{ await S.db.ref('gacha/grants').push({amt, t:Date.now(), note:$('#gNote').value.trim().slice(0,80), by:S.uid}); toast(`광기 ${amt>0?'+':''}${fmt(amt)}`); }
@@ -2339,13 +2359,13 @@ function onSignedIn(user){
   showLogin(false); applyRole(); route();
   const timer=setTimeout(()=>{ if(!S.itemsReady){ S.err='데이터를 아직 불러오지 못했습니다. 보안 규칙에 gacha 경로가 들어갔는지 확인해 주세요.'; render(); } },10000);
 
-  listen('users/'+S.uid, s=>{ S.profile=s.val()||null; applyRole(); rerender(); });
-  listen('gacha/config', s=>{ S.cfgRaw=s.val(); S.cfg=deepMerge(DEFAULT_CFG, S.cfgRaw||{}); applyRole(); rerender(); }, e=>{ S.err='설정을 읽을 수 없습니다 ('+e.code+') — 보안 규칙을 확인하세요'; render(); });
+  listen('users/'+S.uid, s=>{ S.profile=s.val()||null; applyRole(); rerender(); runConfigMigrations(); });
+  listen('gacha/config', s=>{ S.cfgRaw=s.val(); S.cfg=deepMerge(DEFAULT_CFG, S.cfgRaw||{}); applyRole(); rerender(); runConfigMigrations(); }, e=>{ S.err='설정을 읽을 수 없습니다 ('+e.code+') — 보안 규칙을 확인하세요'; render(); });
   listen('gacha/items', s=>{
     const v=s.val()||{}; S.items=new Map(Object.entries(v).map(([id,d])=>[id,{id,...d}]));
     (window.LC_CATALOG||[]).forEach(x=>{ const it=S.items.get(x.id); if(!it) return;
       ['pool','season','tag','tier','base','unreleased'].forEach(k=>{ if(x[k]===undefined){ if(k==='season'||k==='tag'||k==='unreleased') delete it[k]; } else it[k]=x[k]; }); });
-    S.itemsReady=true; clearTimeout(timer); if(S.err&&S.err.startsWith('데이터를')) S.err=null; rerender();
+    S.itemsReady=true; clearTimeout(timer); if(S.err&&S.err.startsWith('데이터를')) S.err=null; rerender(); runConfigMigrations();
   }, e=>{ clearTimeout(timer); S.err='항목을 읽을 수 없습니다 ('+e.code+') — 보안 규칙에 gacha 경로를 추가해야 합니다'; render(); });
   listen('gacha/official', s=>{
     S.official=normPlayer(s.val()); S.officialReady=true;
