@@ -36,6 +36,7 @@ window.LC_CATALOG = (function(){
   add('id_03_7',    'g2','03','북부 세븐 협회 5과 주제 사라마구', st('id_03_7'));
   add('id_03_r',    'g2','03','R사 제 4무리 순록팀 주제 사라마구', st('id_03_r'));
   add('id_03_hand', 'g2','03','손빠른 해결사 주제 사라마구',      {...st('id_03_hand'), ...S1});
+  add('id_03_saw',  'g3','03','목도한 자 주제 사라마구',          {...st('id_03_saw'), ...S3});
   // No.04 나나시 마구라
   add('id_04_s',    'g2','04','북부 시 협회 5과 나나시 마구라',    st('id_04_s'));
   add('id_04_d',    'g2','04','동부 디에치 협회 5과 나나시 마구라', st('id_04_d'));
@@ -73,7 +74,6 @@ window.LC_CATALOG = (function(){
   add('id_11_u',    'g2','11','동부 외우피 협회 5과 알름',        st('id_11_u'));
   add('id_11_r',    'g2','11','R사 제 4무리 코뿔소팀 알름',       st('id_11_r'));
   add('id_11_cy',   'g2','11','키클롭스 알름',                    {...st('id_11_cy'), ...S3});
-  // 목도한 자 주제 사라마구 (ɵɵɵ · S3) — 이미지 · 스킬 받으면 추가
 
   /* ---- E.G.O. ---- */
   const E = (id, tier, char, name, o={}) => add(id, 'ego', char, name, {tier, ...st(id), ...o});
@@ -97,14 +97,15 @@ window.LC_CATALOG = (function(){
   E('ego_07_strike', 'teth','07','스트라이크 & 스페어', S2);
   E('ego_08_coin',   'teth','08','거짓 재화', S2);
   // 미출시 — 스킬 원문이 오기 전까지 사이트 어디에도 보이지 않음 (일러스트만 미리 넣어 둠)
+
+  E('ego_02_wood',   'he','02','목도', S3);
+  E('ego_09_burn',   'teth','09','번아웃', S3);
+  E('ego_01_rain',   'teth','01','고이는 빗물', S3);
   const U={unreleased:true};
   E('ego_02_cake2',  'zayin','02','케이크 둘', U);
-  E('ego_01_rain',   'teth','01','고이는 빗물', U);
   E('ego_03_fruit',  'teth','03','괴사된 과사', U);
   E('ego_04_toss',   'teth','04','뒤척임', U);
-  E('ego_09_burn',   'teth','09','번아웃', U);
   E('ego_11_copy',   'teth','11','복사본', U);
-  E('ego_02_wood',   'he','02','목도', U);
   E('ego_05_butterfly','he','05','나비몰기', U);
   E('ego_06_gold',   'he','06','금타레', U);
 

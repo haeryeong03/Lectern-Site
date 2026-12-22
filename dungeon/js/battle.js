@@ -141,6 +141,7 @@
     if ((m = s.match(/전\s*턴과\s*(같은|다른)\s*대상/))) cond = { type: 'prevTgt', same: m[1] === '같은' };   // 키클롭스: 전 턴 대상 비교
     else if (/흐트러지거나|흐트러짐\s*상태가\s*되거나/.test(s)) cond = { type: 'stagKill' };
     else if ((m = s.match(/(대상의|자신의|본인의|상대의)?\s*(침잠|호흡|출혈|화상|진동|파열|충전)\s*(?:수치)?\s*(?:이|가)?\s*(\d+)\s*(이상|이하)/))) cond = { type: 'kw', of: m[1] ? (/대상|상대/.test(m[1]) ? 'target' : 'self') : null, k: m[2], n: +m[3], op: m[4] === '이상' ? 'gte' : 'lte' };
+    else if ((m = s.match(/자신의\s*(?:정신력|SP)이?가?\s*(-?\d+)\s*(이하|이상)/))) cond = { type: 'spSelf', n: +m[1], op: m[2] === '이상' ? 'gte' : 'lte' };   // 주제 목도한 자
     else if (/(정신력|SP)이?가?\s*0\s*이하/.test(s)) cond = { type: 'spLe0' };
     if (/(\d+\s*회\s*발동|강제\s*발동|재사용|재장전|버림|전이|복제|대상만|경보|코인을\s*하나|단계|절반\s*소모|만큼\s*금화|독\s*부여|금화)/.test(s)) return [{ trig, act: 'text', src }];
     if (!cond && /(경우|이면|일\s*시|했다면|있을|두명당)/.test(s)) return [{ trig, act: 'text', src }];
@@ -158,6 +159,8 @@
       body = body.replace(m[0], '');
     }
     if ((m = body.match(/잃은\s*(?:HP|체력)\s*÷\s*(\d+)\s*(?:만큼\s*)?추가\s*(?:피해|데미지)\s*\(?\s*최대\s*(\d+)/))) { ops.push({ act: 'dmgLost', div: +m[1], cap: +m[2] }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/가중치\s*(\d+)\s*증가/))) { ops.push({ act: 'wUp', n: +m[1] }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/(대상의|상대의)\s*(침잠|출혈|파열|화상|진동)\s*(?:수치)?\s*만큼\s*(침잠|출혈|파열|화상|진동)\s*부여/))) { ops.push({ act: 'kwBy', from: m[2], k: m[3] }); body = body.replace(m[0], ''); }
     if (/진동\s*폭발/.test(body)) ops.push({ act: 'burst' });
     if (/침잠.*전부\s*출혈로\s*전환/.test(body)) ops.push({ act: 'convert' });
     if ((m = body.match(/(충전|화상|금화)[을를]\s*전부\s*소모/))) ops.push({ act: 'consume', k: m[1] });
@@ -339,7 +342,7 @@
   function egoSk(id) {
     if (EGOSK[id]) return EGOSK[id];
     const e = (X.D.EGOS || []).find((x) => x.id === id); if (!e) return null;
-    return (EGOSK[id] = { slot: 'E:' + id, ego: id, grade: e.grade, name: e.name, type: e.type, sin: e.sin, coins: e.coins, base: e.pw, cp: e.cp, weight: e.weight,
+    return (EGOSK[id] = { slot: 'E:' + id, ego: id, grade: e.grade, name: e.name, type: e.type, sin: e.sin, coins: e.coins, base: e.pw, cp: e.cp, weight: e.weight, noClash: !!e.noClash,
       fx: (window.MD_EGO_FX || {})[id] || [e.fx], img: e.img, cost: e.cost || {}, cond: e.cond || '', spCost: (X.D.EGO_SP || {})[e.grade] || 10, sub: e.sub || '' });
   }
   const skillOf = (cid, slot) => (isEgo(slot) ? egoSk(String(slot).slice(2)) : idtOf(cid).skills.find((s) => s.slot === slot));
@@ -442,6 +445,7 @@
       if (!pv || pv.turn !== T().turn - 1 || !now) return false;
       return c.same ? pv.key === now : pv.key !== now;
     }
+    if (c.type === 'spSelf') { const sp = eSp(ctx.me); return sp != null && (c.op === 'gte' ? sp >= c.n : sp <= c.n); }
     if (c.type === 'spLe0') { const sp = ctx.tgt && eSp(ctx.tgt); return sp != null && sp <= 0; }
     if (c.type === 'kw') {
       const of = c.of || (['호흡', '충전'].includes(c.k) ? 'self' : 'target');
@@ -465,6 +469,8 @@
       case 'consume': if (me.o.k[op.k]) { notes.push(`${op.k} ${me.o.k[op.k]} 소모`); me.o.k[op.k] = 0; } break;
       case 'sp': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => { if (eSp(e) == null) return; eSpAdd(e, op.n); kwPop(e, `SP ${op.n > 0 ? '+' : ''}${op.n}`, op.n > 0 ? '#6fc093' : '#d65a4a'); notes.push(`SP ${op.n > 0 ? '+' : ''}${op.n}→${eName(e)}`); }); break;
       case 'heal': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => heal(e, op.n)); break;
+      case 'wUp': if (ctx.plan) { ctx.plan.wUp = (ctx.plan.wUp || 0) + op.n; notes.push(`가중치 +${op.n}`); } break;
+      case 'kwBy': if (tg && eAlive(tg)) { const v = tg.o.k[op.from] || 0; if (v > 0) giveKw(tg, op.k, v, false); } break;
       case 'pow': if (ctx.plan) { ctx.plan.bonus += op.n; notes.push(`이번 스킬 위력 +${op.n}`); } break;
     }
   }
@@ -625,7 +631,7 @@
     const hp0 = hitPhase(ctx, r, tgt, true);
     const res = hurt(tgt, r.v, o.mul || mulOf(tgt, ctx.sk), src, { extra: hp0.extra, rupt: hp0.rupt, minus: o.minus || 0 });
     flushNotes('적중', ctx.me);
-    const w = Number(ctx.sk.weight) || 1;
+    const w = (Number(ctx.sk.weight) || 1) + ((ctx.plan && ctx.plan.wUp) || 0);
     if (w > 1 && !o.noWeight) {
       const list = ctx.me.side === 'a' ? nearEnemies(tgt.u.uid, w).map(({ u, pt }) => EE(u, pt)) : nearAllies(tgt.cid, w).map(EA);
       list.forEach((wt) => { if (!eAlive(wt)) return; const ex = hitPhase(ctx, r, wt, false); const rr = hurt(wt, r.v, mulOf(wt, ctx.sk), '└ 가중치', { extra: ex.extra, rupt: ex.rupt }); flushNotes('가중치 적중', ctx.me); if (rr.died) res.died = true; });
@@ -1098,6 +1104,7 @@
   function assignAct(aid) {
     const t = T(), a = actBy(aid), sk = skillOf(sel.cid, sel.slot), sp = t.al[sel.cid].speed;
     if (isDef(a.sk)) { if (isDef(sk)) return X.toast('적의 수비에는 공격 카드로만 들어갈 수 있어요.', 'warn'); return assignPart(a.uid, a.pid); }
+    if (sk && sk.noClash) { X.toast('이 E.G.O.는 합을 할 수 없어 일방 공격으로 연결됩니다.'); return assignPart(a.uid, a.pid); }
     if (!(a.target === sel.cid || sp > a.speed)) return X.toast(`가로채려면 속도가 더 빨라야 해요 (${sp} ≤ ${a.speed})`, 'warn');
     const other = Object.entries(t.plans).find(([c, pl]) => pl.aid === aid && c !== sel.cid); if (other) delete t.plans[other[0]];
     t.plans[sel.cid] = { slot: sel.slot, kind: isDef(sk) ? 'def' : 'clash', aid };
