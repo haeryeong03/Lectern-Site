@@ -852,6 +852,7 @@ window.DOSSIER = {
    "line": "특색 '갈빛들개'. 흉터 가득한 팔의 LCB 길잡이. 몸 성히 돌아가고 싶으면, 꺼져라.",
    "colorD": "#d08a3e",
    "npc": true,
+   "sym": 1,
    "facts": [
     [
      "직책",
@@ -916,6 +917,7 @@ window.DOSSIER = {
    "line": "버스 '오판'의 운전수. 조용하고 시니컬하며, 조금 신경질적이다.",
    "colorD": "#8a9c8a",
    "npc": true,
+   "sym": 1,
    "facts": [
     [
      "직책",
