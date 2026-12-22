@@ -103,13 +103,13 @@ window.MD_DATA = (function () {
   /* ── 에고 기프트 (층 팩 01) ───────────────────────────────────── */
   const GIFTS = [
     // 이벤트 기프트 (상점에 나오지 않음)
-    { id: 'g_snack', name: '퀵 스낵', fx: '분노 스킬로 공격에 성공하면 대상에게 화상 1 부여', from: 'E01', kw: '화상', img: null, glyph: 'snack' },
+    { id: 'g_snack', name: '퀵 스낵', fx: '분노 스킬로 공격에 성공하면 대상에게 화상 1 부여', from: 'E01', kw: '화상', img: 'img/gift/g17.webp', glyph: 'snack' },
     { id: 'g_spear', name: '녹빛 창날', fx: '부여하는 진동 +1', from: 'E02', kw: '진동', img: 'img/gift/g06.webp' },
     { id: 'g_rose', name: '거짓된 하나', fx: '받는 출혈 수치 −1', from: 'E03', kw: '출혈', img: 'img/gift/g00.webp' },
     { id: 'g_weight', name: '구르는 추', fx: '속도가 2 이하이면 공격 위력 증가 1', from: 'E04', kw: '속도', img: 'img/gift/g04.webp' },
     { id: 'g_wax', name: '밀랍 금화', fx: '탐식 스킬을 사용하면 사용자 SP +5', from: 'E05', kw: 'SP', img: 'img/gift/g07.webp' },
     { id: 'g_aed', name: '고장난 제세동기', fx: '출혈을 부여할 때 대상의 출혈이 8 이상이면 화상 2 추가 부여', from: 'E06', kw: '출혈 · 화상', img: 'img/gift/g03.webp' },
-    { id: 'g_pillow', name: '구긴 베개', fx: '우울 3공명 시 나머지 7종 죄악 재화 각 +1', from: 'E07', kw: '공명', img: null, glyph: 'pillow' },
+    { id: 'g_pillow', name: '구긴 베개', fx: '우울 3공명 시 나머지 7종 죄악 재화 각 +1', from: 'E07', kw: '공명', img: 'img/gift/g18.webp', glyph: 'pillow' },
     // 상점 기프트
     { id: 'g_zwei', name: '츠바이 핸더', fx: '수비 스킬을 사용할 때 수비 위력 증가 +1', shop: 50, kw: '수비', img: 'img/gift/g13.webp' },
     { id: 'g_wrench', name: '점검 랜치', fx: '충전을 소모하는 스킬이 적중하면 충전 2 얻음', shop: 50, kw: '충전', img: 'img/gift/g10.webp' },
