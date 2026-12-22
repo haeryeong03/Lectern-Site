@@ -26,6 +26,7 @@ window.LC_MEDIA = {
     { id:'dramatic_tango',  title:'Dramatic Tango',            kr:'탱고 · 극적인 한 막' },
     { id:'oriental_hiphop', title:'Oriental Hip-hop',          kr:'골목 · 동양풍 리듬' },
     { id:'styx_helix',      title:'Styx Helix (English Ver.)', kr:'영어 커버 · AmaLee' },
+    { id:'leaf_of_a_book',  title:'Leaf of a Book',            kr:'작곡 · E3' },
   ],
 
   illust: {
