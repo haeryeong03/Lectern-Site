@@ -862,7 +862,7 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
    ========================================================= */
 const IMG = 'img/';
 const CAST = [ // 로비 줄 순서: 길잡이 → No.01 ~ No.11 → 운전수
-  {id:'huck',  tag:'길잡이',  name:'허클베리 핀',  color:'#A75B0C', w:361,h:926, npc:true},
+  {id:'huck',  tag:'길잡이',  name:'허클베리 핀',  color:'#A75B0C', w:361,h:926, npc:true, sym:true},
   {id:'no01', no:1,  name:'몽현',          color:'#8E7CC3', w:368,h:809},
   {id:'no02', no:2,  name:'클라라',        color:'#FFE599', w:682,h:658},
   {id:'no03', no:3,  name:'주제 사라마구', color:'#D9D9D9', w:376,h:882},
@@ -874,7 +874,7 @@ const CAST = [ // 로비 줄 순서: 길잡이 → No.01 ~ No.11 → 운전수
   {id:'no09', no:9,  name:'예브게니 오네긴', color:'#00FFFF', w:558,h:850, colorLight:'#008B9A'},
   {id:'no10', no:10, name:'셰르',          color:'#FF9200', w:302,h:827, title:'관리자'},
   {id:'no11', no:11, name:'알름',          color:'#073763', w:406,h:984, colorDark:'#3D6FA8'},
-  {id:'jamie', tag:'운전수', name:'제이미 서더크', color:'#5D6D5D', w:312,h:722, npc:true, colorDark:'#8a9c8a'},
+  {id:'jamie', tag:'운전수', name:'제이미 서더크', color:'#5D6D5D', w:312,h:722, npc:true, colorDark:'#8a9c8a', sym:true},
 ];
 const byId = Object.fromEntries(CAST.map(c=>[c.id,c]));
 
@@ -1286,7 +1286,7 @@ function renderTop(){
   $('#acct-name').textContent = a.label;
   $('#acct-role').textContent = a.role==='SPEC'?'관전':a.role; $('#acct-role').className='role'+(a.role==='PL'?' pl':'');
   { const bp=$('#b-pda'); if(bp){ bp.style.opacity=a.spec?'.45':''; bp.title=a.spec?'관전 계정은 PDA를 쓸 수 없습니다':''; } }
-  $('#acct-av').innerHTML = c && c.no ? `<img src="${IMG}symbol/${c.id}.webp" alt="">` : `<svg width="16" height="19" style="color:var(--brass)"><use href="#lc-mark"/></svg>`;
+  $('#acct-av').innerHTML = c && (c.no||c.sym) ? `<img src="${IMG}symbol/${c.id}.webp" alt="">` : `<svg width="16" height="19" style="color:var(--brass)"><use href="#lc-mark"/></svg>`;
   $('#c-acct').title = `${a.label} (${a.loginId}) · ${a.roleText}${c?' · '+c.name:''}`;
   countUp($('#v-madness'), WALLET.madness); countUp($('#w-mad'), WALLET.madness);
   countUp($('#v-shard'), Object.values(WALLET.shards).reduce((s,v)=>s+v,0));
@@ -1808,7 +1808,7 @@ const PDA_DEMO=[
 ];
 function renderPDA(){
   $('#pda-msgs').innerHTML = PDA_DEMO.map(m=>{ if(m.sys) return `<div class="pm sys">${m.sys}</div>`; const c=byId[m.id];
-    const av = c.no?`<img src="${IMG}symbol/${c.id}.webp" alt="">`:`<div style="width:28px;height:28px;border:1px solid #3a3d37;flex:none;display:grid;place-items:center;font-size:9px;color:#9a978d" class="mono">LCB</div>`;
+    const av = (c.no||c.sym)?`<img src="${IMG}symbol/${c.id}.webp" alt="">`:`<div style="width:28px;height:28px;border:1px solid #3a3d37;flex:none;display:grid;place-items:center;font-size:9px;color:#9a978d" class="mono">LCB</div>`;
     return `<div class="pm">${av}<div class="bub" style="--c:${c.colorDark||c.color}"><div class="n"><span>${c.name}${c.title?' · '+c.title:''}</span><i>${m.t}</i></div>${esc(m.text)}</div></div>`; }).join('');
 }
 function loadPDA(){
