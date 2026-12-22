@@ -20,7 +20,7 @@ window.LC_CATALOG = (function(){
    .forEach(([c,nm]) => add('g1_'+c, 'g1', c, 'LCB 수감자 '+nm, {img:`img/st${c}.webp`}));
 
   /* ---- ɵɵ · ɵɵɵ 인격 ---- */
-  const S1 = {pool:'season', season:1}, S2 = {pool:'season', season:2};
+  const S1 = {pool:'season', season:1}, S2 = {pool:'season', season:2}, S3 = {pool:'season', season:3};
   // No.01 몽현
   add('id_01_s',    'g2','01','북부 시 협회 5과 몽현',            st('id_01_s'));
   add('id_01_d',    'g2','01','동부 디에치 협회 5과 몽현',        st('id_01_d'));
@@ -56,6 +56,7 @@ window.LC_CATALOG = (function(){
   add('id_07_8',    'g2','07','남부 에잇 협회 5과 캡틴 재스',      st('id_07_8'));
   add('id_07_r',    'g2','07','R사 제 4무리 토끼팀 캡틴 재스',     st('id_07_r'));
   add('id_07_lem',  'g2','07','레뮤얼 캡틴 재스',                 {...st('id_07_lem'), ...S1});
+  add('id_07_cy',   'g2','07','키클롭스 캡틴 재스',               {...st('id_07_cy'), ...S3});
   // No.08 핀헤드
   add('id_08_8',    'g2','08','남부 에잇 협회 5과 핀헤드',        st('id_08_8'));
   add('id_08_z',    'g2','08','서부 제뱌찌 협회 5과 핀헤드',      st('id_08_z'));
@@ -71,6 +72,8 @@ window.LC_CATALOG = (function(){
   add('id_11_z',    'g2','11','남부 츠바이 협회 5과 알름',        st('id_11_z'));
   add('id_11_u',    'g2','11','동부 외우피 협회 5과 알름',        st('id_11_u'));
   add('id_11_r',    'g2','11','R사 제 4무리 코뿔소팀 알름',       st('id_11_r'));
+  add('id_11_cy',   'g2','11','키클롭스 알름',                    {...st('id_11_cy'), ...S3});
+  // 목도한 자 주제 사라마구 (ɵɵɵ · S3) — 이미지 · 스킬 받으면 추가
 
   /* ---- E.G.O. ---- */
   const E = (id, tier, char, name, o={}) => add(id, 'ego', char, name, {tier, ...st(id), ...o});
@@ -125,9 +128,9 @@ window.LC_SHER_OWNED = [
   'ego_01_cake1','ego_02_fanfare','ego_04_blood','ego_06_ace','ego_07_strike','ego_08_coin','ego_11_statue',
 ];
 
-/* 운영 설정 기본값 (현재 Season 2) */
+/* 운영 설정 기본값 (현재 Season 3) */
 window.LC_DEFAULT_CFG = {
-  season:{no:2, name:'SEASON 2', open:true},
+  season:{no:3, name:'SEASON 3', open:true, color:'#A9AEB6'},
   event:{open:false, kind:'walpurgis', name:'발푸르기스의 밤', tag:'walpurgis-1'},
   bonus:{season:2, event:3},
   cost:{single:100, ten:1000},

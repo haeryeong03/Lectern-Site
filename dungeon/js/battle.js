@@ -138,7 +138,8 @@
     const src = s; let cond = null, m;
     if (!trig || trig === 'x') return [{ trig: 'x', act: 'text', src }];
     const next = /다음\s*턴/.test(s);
-    if (/흐트러지거나|흐트러짐\s*상태가\s*되거나/.test(s)) cond = { type: 'stagKill' };
+    if ((m = s.match(/전\s*턴과\s*(같은|다른)\s*대상/))) cond = { type: 'prevTgt', same: m[1] === '같은' };   // 키클롭스: 전 턴 대상 비교
+    else if (/흐트러지거나|흐트러짐\s*상태가\s*되거나/.test(s)) cond = { type: 'stagKill' };
     else if ((m = s.match(/(대상의|자신의|본인의|상대의)?\s*(침잠|호흡|출혈|화상|진동|파열|충전)\s*(?:수치)?\s*(?:이|가)?\s*(\d+)\s*(이상|이하)/))) cond = { type: 'kw', of: m[1] ? (/대상|상대/.test(m[1]) ? 'target' : 'self') : null, k: m[2], n: +m[3], op: m[4] === '이상' ? 'gte' : 'lte' };
     else if (/(정신력|SP)이?가?\s*0\s*이하/.test(s)) cond = { type: 'spLe0' };
     if (/(\d+\s*회\s*발동|강제\s*발동|재사용|재장전|버림|전이|복제|대상만|경보|코인을\s*하나|단계|절반\s*소모|만큼\s*금화|독\s*부여|금화)/.test(s)) return [{ trig, act: 'text', src }];
@@ -260,6 +261,12 @@
   const eSp = (e) => (e.side === 'a' ? P(e.cid).sp : e.u.hasSp ? e.u.sp : null);
   const eHp = (e) => (e.side === 'a' ? P(e.cid).hp : e.pt.hp);
   const eAlive = (e) => (e.side === 'a' ? !P(e.cid).dead : !(e.u.dead || e.u.gone || e.pt.broken || e.pt.hp <= 0));
+  const tgtKey = (x) => (!x ? null : x.side === 'a' ? 'a:' + x.cid : 'e:' + (x.u.uid || x.u.id || x.u.name) + ':' + (x.pt.id || x.pt.name));
+  function noteTgt(e, tgt) {   // 턴마다 공격한 대상을 기록 → 다음 턴 '전 턴과 같은/다른 대상' 판정
+    const t = T().turn, o = e.o;
+    if (o.tgtNow && o.tgtNow.turn !== t) o.tgtPrev = o.tgtNow;
+    if (tgt && !same(tgt, e)) o.tgtNow = { turn: t, key: tgtKey(tgt) };
+  }
   const same = (a, b) => a && b && a.side === b.side && (a.side === 'a' ? a.cid === b.cid : a.pt === b.pt);
   function eSpAdd(e, v) {
     if (e.side === 'a') { const p = P(e.cid); p.sp = clamp(p.sp + v, X.R.spMin, X.R.spMax); }
@@ -430,6 +437,11 @@
   function condOk(op, ctx) {
     const c = op.cond; if (!c) return true;
     if (c.type === 'stagKill') return !!(ctx.res && (ctx.res.stagNow || ctx.res.died));
+    if (c.type === 'prevTgt') {   // 전 턴에 공격한 대상과 비교 (전 턴에 공격하지 않았으면 조건 불성립)
+      const pv = ctx.me.o.tgtPrev, now = tgtKey(ctx.tgt);
+      if (!pv || pv.turn !== T().turn - 1 || !now) return false;
+      return c.same ? pv.key === now : pv.key !== now;
+    }
     if (c.type === 'spLe0') { const sp = ctx.tgt && eSp(ctx.tgt); return sp != null && sp <= 0; }
     if (c.type === 'kw') {
       const of = c.of || (['호흡', '충전'].includes(c.k) ? 'self' : 'target');
@@ -482,6 +494,7 @@
     if (plan.b) log(`└ <b>${eName(e)}</b> 호흡 — 코인 ${plan.b}개 앞면 고정`, 'dim');
     if (plan.removed) { log(`└ <b>${eName(e)}</b> 마비 — 코인 ${plan.removed}개 소멸`, 'dim'); kwPop(e, `마비 · 코인 −${plan.removed}`, KW.마비.c); }
     const ops = fxOps(sk, src && src.idt, src && src.slot);
+    noteTgt(e, tgt);
     const ctx = { me: e, tgt, sk, plan, ops, snap, extra: 0, res: {}, phase: 'use' };
     notes = [];
     ops.forEach((list, i) => { if (plan.faces[i] === 'X') return; list.forEach((op) => { if (op.trig === 'use' && condOk(op, ctx)) doOp(op, ctx); }); });

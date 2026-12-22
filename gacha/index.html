@@ -652,7 +652,8 @@ function unrelIds(){ if(!_unrelIds) _unrelIds=new Set((window.LC_CATALOG||[]).fi
 const hiddenItem = it => !!(it && (it.off || it.unreleased || unrelIds().has(it.id) || (it.grade==='ego' && UNRELEASED_NAMES.includes(String(it.name||'').trim()))));
 /* SEASON 거울은 그 시즌 ɵɵɵ 인격(메인)의 캐릭터 컬러로 */
 function seasonHero(){ return featuredFor('season').filter(i=>i.grade==='g3').sort((a,b)=>(a.created||0)-(b.created||0))[0]||null; }
-function bannerCol(k){ if(k==='season'){ const h=seasonHero(); if(h&&CH[h.char]) return CH[h.char].ui; } return BANNER_COLOR[k]; }
+const SEASON_COLOR = {3:'#A9AEB6'};   // 시즌별 배너 색 (SEASON 3 = 실버 그레이)
+function bannerCol(k){ if(k==='season'){ const sc=(S.cfg.season&&S.cfg.season.color)||SEASON_COLOR[S.cfg.season&&S.cfg.season.no]; if(sc) return sc; const h=seasonHero(); if(h&&CH[h.char]) return CH[h.char].ui; } return BANNER_COLOR[k]; }
 
 const DEFAULT_CFG = structuredClone(window.LC_DEFAULT_CFG);
 
