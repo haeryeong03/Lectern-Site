@@ -1053,8 +1053,7 @@
     const d = e.target.closest('[data-aid]'), pt = e.target.closest('[data-part]'), fg = e.target.closest('[data-fig^="e:"]');
     const cd = e.target.closest('[data-card]'), mc = e.target.closest('[data-mcard]'), fa = e.target.closest('[data-fig^="a:"]');
     if (d) { if (hoverAid !== d.dataset.aid) { hoverAid = d.dataset.aid; drawArrows(); } showFore(actBy(d.dataset.aid)); return; }
-    if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); const chk = egoCheck(cid, skillOf(cid, slot)); X.toast(`${skillOf(cid, slot).name} — ${chk.why.join(' · ')}`, 'warn'); showCard(cid, slot); return; }
-    if (cd) { const [cid, slot] = cd.dataset.card.split('|'); showCard(cid, slot); return; }
+    if (cd) { const [cid, slot] = cd.dataset.card.split('|'); showCard(cid, slot); return; }   // 경고는 클릭할 때만 (마우스 이동마다 쌓이던 문제 수정)
     if (mc) { showMgr(mc.dataset.mcard); return; }
     if (pt) { const [uid, pid] = pt.dataset.part.split('|'); showForePart(uid, pid); return; }
     if (fg) { showInspect(fg.dataset.uid); return; }

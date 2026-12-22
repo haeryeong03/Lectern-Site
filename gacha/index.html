@@ -751,6 +751,9 @@ function normPlayer(p){
 const pracKey=()=>'lc_gacha_practice_'+(S.uid||'guest');
 function loadPractice(){ try{ const v=JSON.parse(localStorage.getItem(pracKey())||'null'); return v?normPlayer(v):null; }catch(e){ return null; } }
 function storePractice(p){ try{ localStorage.setItem(pracKey(), JSON.stringify(p)); }catch(e){} }
+/* 파편 조정(로비 06)이 연습 기록에 파편을 넣으면 → 이 창의 기록도 새로 읽음 (옛 기록으로 덮어쓰지 않도록) */
+addEventListener('storage',e=>{ if(e.key!==pracKey()||!e.newValue) return; const v=loadPractice(); if(!v) return;
+  S.practice=v; if(S.mode!=='official'){ S.player=v; } try{ render(); }catch(err){} });
 function setMode(m){
   if(m==='official' && !S.official && !S.isSher && !S.isMainGM) m='practice';
   S.mode=m; S.player = m==='official' ? S.official : S.practice; S.playerReady=!!S.player;

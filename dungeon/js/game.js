@@ -195,8 +195,12 @@
 
   /* ── 토스트 · 모달 · 서랍 ─────────────────────────────────────────── */
   function toast(msg, kind = '') {
-    const t = node(`<div class="toast ${kind}">${msg}</div>`); $('#toast-root').append(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 3200);
+    const root = $('#toast-root');
+    const same = [...root.children].find((x) => x.dataset.msg === msg && !x.classList.contains('out'));
+    if (same) { clearTimeout(same._t); same.classList.remove('bump'); void same.offsetWidth; same.classList.add('bump'); same._t = setTimeout(() => { same.classList.add('out'); setTimeout(() => same.remove(), 320); }, 3200); return; }
+    while (root.children.length >= 3) root.firstElementChild.remove();   // 한 번에 최대 3개
+    const t = node(`<div class="toast ${kind}">${msg}</div>`); t.dataset.msg = msg; root.append(t);
+    t._t = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 3200);
   }
   function modal({ label = '', title = '', body = '', buttons = [], wide = false, onMount, dismiss = true }) {
     return new Promise((resolve) => {
@@ -921,6 +925,7 @@
     const SV = D.SHOP;
     const deadN = run.order.filter((c) => P(c).dead).length;
     const hurtN = run.order.filter((c) => alive(c) && P(c).hp < maxHp(c)).length;
+    const spN = run.order.filter((c) => alive(c) && P(c).sp < R.spMax).length;
     const html = `
       <div class="shop-main" data-drag-scroll>
         <span class="label">SHOP · 층 ${run.floor} · 보스 앞 마지막 칸</span>
@@ -946,6 +951,7 @@
         <button class="svc" data-a="ego"><b>E.G.O. 새로 장착</b><span class="price">${SV.egoEquip}<i>안</i></span><small>등급 관계없이</small></button>
         <button class="svc" data-a="heal" ${hurtN ? '' : 'disabled'}><b>지정 대상 치료</b><span class="price">${SV.healOne}<i>안</i></span><small>한 명 HP 최대치까지 · 부상 ${hurtN}명</small></button>
         <button class="svc" data-a="healall" ${hurtN ? '' : 'disabled'}><b>전체 치료</b><span class="price">${SV.healAll}<i>안</i></span><small>생존 아군 전원 HP 최대치</small></button>
+        <button class="svc" data-a="sp" ${sh.spBought || !spN ? 'disabled' : ''}><b>SP 회복</b><span class="price">${SV.spHeal.cost}<i>안</i></span><small>${sh.spBought ? '이 상점에서는 이미 구입했습니다' : `한 명 SP +${SV.spHeal.n} · 상점마다 1번`}</small></button>
         <button class="svc" data-a="revive" ${deadN ? '' : 'disabled'}><b>죽은 아군 부활</b><span class="price">${SV.revive}<i>안</i></span><small>사망 ${deadN}명 · HP 최대치로</small></button>
         <div class="shopkeeper">— 거울 너머에서도 장사는 계속됩니다. 남은 안은 이 층을 나가도 그대로예요.</div>
         <div class="partybar" id="partybar" style="grid-template-columns:repeat(2,minmax(0,1fr));padding:0"></div>
@@ -960,6 +966,7 @@
         if (a === 'heal') shopHeal();
         if (a === 'healall') { if (!pay(SV.healAll)) return; run.order.filter(alive).forEach((c) => (P(c).hp = maxHp(c))); save(); toast('생존 아군 전원을 치료했습니다.', 'gold'); renderShop(); }
         if (a === 'revive') shopRevive();
+        if (a === 'sp') shopSp(sh);
         if (a === 'swap') shopSwap();
         if (a === 'ego') shopEgo();
       });
@@ -1005,6 +1012,12 @@
   async function shopHeal() {
     const cid = await pickChar('치료할 수감자', (c) => alive(c) && P(c).hp < maxHp(c)); if (!cid) return;
     if (!pay(D.SHOP.healOne)) return; P(cid).hp = maxHp(cid); save(); toast(`${CH[cid].name} 치료 완료`, 'gold'); renderShop();
+  }
+  async function shopSp(sh) {
+    if (sh.spBought) return;
+    const n = D.SHOP.spHeal.n;
+    const cid = await pickChar('SP를 회복할 수감자', (c) => alive(c) && P(c).sp < R.spMax, (c) => `SP ${P(c).sp > 0 ? '+' : ''}${P(c).sp} → ${Math.min(R.spMax, P(c).sp + n)}`); if (!cid) return;
+    if (!pay(D.SHOP.spHeal.cost)) return; P(cid).sp = clamp(P(cid).sp + n, R.spMin, R.spMax); sh.spBought = true; save(); toast(`${CH[cid].name} SP +${n}`, 'gold'); renderShop();
   }
   async function shopRevive() {
     const cid = await pickChar('부활할 수감자', (c) => P(c).dead, (c) => (P(c).dead ? '사망' : '생존')); if (!cid) return;
@@ -1372,5 +1385,5 @@
   if ('requestIdleCallback' in window) requestIdleCallback(preload); else setTimeout(preload, 800);
 
   // 개발 확인용
-  window.__MD = { get run() { return run; }, genMap, D, beginBattle, enterNode };
+  window.__MD = { get run() { return run; }, genMap, D, beginBattle, enterNode, resume };
 })();

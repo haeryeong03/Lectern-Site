@@ -897,13 +897,25 @@ const MENU = [
    desc:'세션에서 진행한 시나리오를 비주얼 노벨로 다시 읽습니다. 장 → Canto → 스토리.', accent:'#E04450', accentL:'#C8323C'},
   {id:'dungeon',   num:'02', kr:'거울 던전', en:'Mirror Dungeon',   sub:()=>`이번 주 광기 <span class="mini-bar"><i style="width:${DUNGEON.weekMadness/DUNGEON.weekMax*100}%"></i></span> ${DUNGEON.weekMadness} / ${DUNGEON.weekMax}`,
    desc:'로그라이크 덱빌딩 코인토스 던전. 5개 층 · 층마다 200 광기 · 매주 초기화.', accent:'#4C7FD9', accentL:'#2F5FB8'},
-  {id:'gacha',     num:'03', kr:'거울 뽑기', en:'Mirror Extraction', sub:()=>`<span class="tag">PICK UP</span>SEASON 2 거울`,
+  {id:'gacha',     num:'03', kr:'거울 뽑기', en:'Mirror Extraction', sub:()=>`<span class="tag">PICK UP</span>SEASON 3 거울`,
    desc:'다른 세계의 나 — 인격과 E.G.O.를 거울 너머에서 끌어옵니다. 1회 100 광기.', accent:'#B08D57', accentL:'#9A7A45'},
   {id:'character', num:'04', kr:'캐릭터', en:'Personnel File',     sub:()=>`<span class="tag">NEW</span>인사 기록철 · 5개 분류`,
    desc:'랙턴 컴퍼니부터 Canto 등장인물까지 — 파일첩을 넘겨 인물 기록을 열람합니다. 🔒 기밀은 본인과 GM만.', accent:'#2E7D52', accentL:'#043A1E'},
   {id:'gallery',   num:'05', kr:'모음집', en:'Gallery',             sub:()=>`<span class="tag">NEW</span>Canto 앨범 · 일러스트 · BGM`,
    desc:'Canto마다 한 장의 앨범 — 본 장면의 일러스트와 들은 BGM을 모아 감상하고, 마음에 드는 곡을 로비 BGM으로.', accent:'#B08D57', accentL:'#9A7A45'},
+  {id:'shard',     num:'06', kr:'파편 조정', en:'Fragment Tuning',   sub:()=>`<span class="tag">NEW</span>미니 게임 8종 · 하루 ${shardLeft()}회 남음`,
+   desc:'흩어진 파편을 맞추는 짧은 조정 — 무작위 1종, 성공하면 캐릭터 파편 5개. 하루 3회 · 자정에 다시 채워짐.', accent:'#C9A35E', accentL:'#9A7A45'},
 ];
+/* 파편 조정 — 오늘 남은 횟수 (셰르는 공식 기록, 그 밖은 이 브라우저) */
+function shardLeft(){
+  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  try{
+    const o=(typeof LIVE!=='undefined'&&LIVE.official)||null, acct=(typeof LIVE!=='undefined'&&LIVE.raw)||{};
+    if(o && acct.chars && acct.chars.no10===true){ const m=o.mini||{}; return Math.max(0,3-(m.day===day?(m.n|0):0)); }
+    const uid=(typeof LIVE!=='undefined'&&LIVE.user&&LIVE.user.uid)||'guest';
+    const v=JSON.parse(localStorage.getItem('lc_shard_daily_'+uid)||'null'); return Math.max(0,3-(v&&v.day===day?(v.n|0):0));
+  }catch(e){ return 3; }
+}
 
 const SPACES = {
   story:{ status:'1차 시안 완료', done:'입장 연출 · 장 선택 · Canto 준비 · 스토리 선택 · 뷰어 (Canto 0 대본으로 작동 확인)',
@@ -1334,7 +1346,7 @@ document.addEventListener('change',e=>{ if(e.target.matches('[data-vol="sfx"]'))
    · 놓으면: 맞춘 공간으로 이동 / 아무것도 안 맞으면 제자리로 돌아감
    ========================================================= */
 const PIVOT={x:500,y:470}, TILT=56, SNAP=14; let REST=145;
-const STATION_ANG=[205,165,125,55,15];          // MENU 순서 (01 ~ 05)
+const STATION_ANG=[205,165,125,55,15,35];       // MENU 순서 (01 ~ 06) · 06 파편 조정은 모음집과 캐릭터 사이
 const ST_R=480;
 const dial={ang:REST, target:REST, holding:false, cur:-1, committing:false, t0:performance.now()};
 const norm=a=>((a%360)+360)%360;
@@ -1682,7 +1694,8 @@ const FRAMES={
   gallery:{src:()=>'gallery/index.html?theme='+prefs.theme+(DEMO?'&demo=1&role='+me().role:''), bar:true, bgm:'keep'},
   character:{src:()=>'character/index.html?theme='+prefs.theme+(DEMO?'&demo=1&'+demoViewerQS():'')+(pendingChar&&pendingChar.id?'#'+encodeURIComponent(pendingChar.id):''), bar:true, bgm:'keep'},
   admin:  {src:()=>'pda/index.html?embed=admin', bar:true, bgm:'keep', live:true},
-  archive:{src:()=>'archive/index.html?theme='+prefs.theme+(DEMO?'&demo=1':''), bar:true, bgm:'keep'}
+  archive:{src:()=>'archive/index.html?theme='+prefs.theme+(DEMO?'&demo=1':''), bar:true, bgm:'keep'},
+  shard:  {src:()=>'shard/index.html?theme='+prefs.theme+(DEMO?'&demo=1':''), bar:true, bgm:'keep'}
 };
 const frameEl={};
 function demoViewer(){ const a=me(); return {label:a.label, role:a.role, gm:a.role==='GM', chars:a.main?[a.main]:[]}; }
