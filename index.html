@@ -1346,7 +1346,7 @@ document.addEventListener('change',e=>{ if(e.target.matches('[data-vol="sfx"]'))
    · 놓으면: 맞춘 공간으로 이동 / 아무것도 안 맞으면 제자리로 돌아감
    ========================================================= */
 const PIVOT={x:500,y:470}, TILT=56, SNAP=14; let REST=145;
-const STATION_ANG=[205,165,125,55,15,35];       // MENU 순서 (01 ~ 06) · 06 파편 조정은 모음집과 캐릭터 사이
+const STATION_ANG=[205,165,125,55,15,335];      // MENU 순서 (01 ~ 06) · 06 파편 조정은 모음집 위 (01 비주얼 노벨과 좌우 대칭)
 const ST_R=480;
 const dial={ang:REST, target:REST, holding:false, cur:-1, committing:false, t0:performance.now()};
 const norm=a=>((a%360)+360)%360;
