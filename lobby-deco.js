@@ -237,3 +237,86 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* =========================================================
+   크리스마스 당일(12/25 KST) — 로비에 서 있는 내 캐릭터에게 산타 모자
+   · 캐릭터 이미지에서 머리 꼭대기를 찾아 그 위에 얹음 (앞모습 · 뒷모습 각각 계산)
+   · 미리보기: ?deco=2026-12-25 / 끄기: ?deco=off
+   ========================================================= */
+(function(){
+  'use strict';
+  function ymd(){
+    var q = new URLSearchParams(location.search).get('deco');
+    if(q === 'off') return null;
+    if(q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+    try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+    catch(e){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
+  }
+  function isXmas(){ var d = ymd(); return !!d && d.slice(5) === '12-25'; }
+
+  var HAT = '<svg viewBox="0 0 120 100" aria-hidden="true">'
+    + '<defs><linearGradient id="lcHatR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2404a"/><stop offset="1" stop-color="#9c1622"/></linearGradient></defs>'
+    + '<path d="M14 78 C 30 40, 52 14, 84 10 C 98 9, 108 18, 106 30 C 96 24, 84 26, 78 36 C 72 48, 74 62, 80 78 Z" fill="url(#lcHatR)"/>'
+    + '<path d="M40 44 C 56 26, 70 18, 86 16" stroke="rgba(255,255,255,.18)" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    + '<rect x="6" y="70" width="84" height="20" rx="10" fill="#f7f3ea"/>'
+    + '<rect x="6" y="70" width="84" height="7" rx="3.5" fill="#ffffff" opacity=".7"/>'
+    + '<circle cx="104" cy="32" r="11" fill="#f7f3ea"/><circle cx="101" cy="29" r="4" fill="#fff" opacity=".8"/>'
+    + '</svg>';
+
+  var cache = {};
+  function headOf(img){   // 이미지 비율 기준 머리 꼭대기 위치 { x, y, w } (0~1)
+    var key = img.currentSrc || img.src; if(cache[key]) return cache[key];
+    try{
+      var W = 160, H = Math.max(1, Math.round(W * img.naturalHeight / img.naturalWidth));
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
+      var d = cx.getImageData(0, 0, W, H).data, top = -1;
+      var span = function(y){ var a = -1, b = -1; for(var x = 0; x < W; x++){ if(d[(y*W + x)*4 + 3] > 60){ if(a < 0) a = x; b = x; } } return a < 0 ? null : [a, b]; };
+      for(var y = 0; y < H; y++){ if(span(y)){ top = y; break; } }
+      if(top < 0) return null;
+      var s = span(Math.min(H - 1, top + Math.round(H * 0.05))) || span(top);
+      var r = { x: (s[0] + s[1]) / 2 / W, y: top / H, w: Math.max((s[1] - s[0]) / W, 0.22) };
+      cache[key] = r; return r;
+    }catch(e){ return null; }   // 다른 출처 이미지 등 → 기본 위치
+  }
+
+  function place(){
+    var el = document.getElementById('me-char'); if(!el) return;
+    var turn = el.querySelector('.turn'); if(!turn) return;
+    var hat = turn.querySelector('.lc-xmas-hat');
+    if(!isXmas()){ if(hat) hat.remove(); return; }
+    var img = el.classList.contains('facing') ? turn.querySelector('img.sf') : turn.querySelector('img.sb');
+    if(!img || !img.complete || !img.naturalWidth){ if(img) img.addEventListener('load', place, { once:true }); return; }
+    if(!hat){
+      hat = document.createElement('span'); hat.className = 'lc-xmas-hat'; hat.innerHTML = HAT;
+      turn.style.position = 'relative'; turn.appendChild(hat);
+    }
+    var h = headOf(img) || { x: .5, y: .02, w: .3 };
+    var iw = img.offsetWidth, ih = img.offsetHeight, ox = img.offsetLeft, oy = img.offsetTop;
+    var hw = Math.max(18, h.w * iw * 1.25);            // 모자 폭 = 머리 폭보다 조금 넓게
+    hat.style.width = hw + 'px';
+    hat.style.left = (ox + h.x * iw - hw * 0.42) + 'px';
+    hat.style.top = (oy + h.y * ih - hw * 0.62) + 'px';
+  }
+
+  function style(){
+    if(document.getElementById('lc-xmas-style')) return;
+    var s = document.createElement('style'); s.id = 'lc-xmas-style';
+    s.textContent = '.lc-xmas-hat{position:absolute;pointer-events:none;z-index:2;transform:rotate(-8deg);transform-origin:40% 90%;'
+      + 'filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:lcHatIn .6s cubic-bezier(.2,1.5,.4,1) both}'
+      + '.lc-xmas-hat svg{display:block;width:100%;height:auto}'
+      + '@keyframes lcHatIn{from{opacity:0;transform:translateY(-14px) rotate(-20deg)}}';
+    document.head.appendChild(s);
+  }
+
+  function start(){
+    if(!isXmas()) return;
+    style();
+    var el = document.getElementById('me-char'); if(!el) return;
+    new MutationObserver(function(){ requestAnimationFrame(place); }).observe(el, { childList:true, attributes:true, attributeFilter:['class','style'] });
+    addEventListener('resize', function(){ requestAnimationFrame(place); });
+    setInterval(place, 60 * 1000);   // 자정이 지나면 모자를 벗김
+    place();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
