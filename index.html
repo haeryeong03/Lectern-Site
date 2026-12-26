@@ -106,6 +106,19 @@ html[data-theme="dark"] .role.pl{color:#6cc293;border-color:#3d8c62}
 .pop h4{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.16em;color:var(--ink3);display:flex;justify-content:space-between;margin-bottom:10px}
 .pop::before{content:"";position:absolute;inset:4px;border:1px solid var(--line2);pointer-events:none}
 .pop#p-wallet{min-width:340px}
+.pop#p-acct{min-width:290px}
+.as-list{display:grid;gap:6px}
+.as-item{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:7px 9px;border:1px solid var(--line2);transition:.18s var(--ease)}
+.as-item:hover{border-color:var(--c)}
+.as-item.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.as-item img{width:30px;height:30px;object-fit:contain}
+.as-item b{display:block;font-size:13px}
+.as-item small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--ink3)}
+.as-item .dot{width:9px;height:9px;transform:rotate(45deg);border:1px solid var(--c);opacity:.55}
+.as-item.on .dot{opacity:1}
+.as-item.on .dot{background:var(--c)}
+.as-set{margin-top:10px;width:100%;border:1px solid var(--line);padding:6px;font-size:12px;color:var(--ink2)}
+.as-set:hover{border-color:var(--brass);color:var(--brass2)}
 .w-mad{display:flex;align-items:baseline;justify-content:space-between;padding:4px 2px 12px;border-bottom:1px dashed var(--line2);margin-bottom:12px}
 .w-mad b{font-family:var(--serif-en);font-size:34px;font-weight:600;line-height:1}
 .w-mad span{font-size:11.5px;color:var(--ink2);text-align:right}
@@ -653,9 +666,15 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
       </div>
       <button class="chip" id="c-notice" title="일정 공지"><svg class="ic"><use href="#i-bell"/></svg><span class="cnt" id="notice-cnt">3</span></button>
       <span class="tb-sep"></span>
-      <button class="chip acct" id="c-acct" title="계정">
+      <div class="chip acct" id="c-acct" role="button" tabindex="0" aria-expanded="false" title="계정">
         <span class="avatar" id="acct-av"></span><b id="acct-name" style="font-size:12.5px">—</b><span class="role" id="acct-role">GM</span>
-      </button>
+        <div class="pop" id="p-acct" role="dialog" aria-label="운영 캐릭터">
+          <h4><span>ACTIVE CHARACTER</span><span>운영 캐릭터</span></h4>
+          <div class="as-list" id="as-list"></div>
+          <p class="note">로비에 서는 캐릭터 · PDA 발신 · 입장 인사가 고른 캐릭터로 바뀝니다. 이 기기에서만 기억됩니다.</p>
+          <button class="as-set" id="as-settings">환경 설정 열기</button>
+        </div>
+      </div>
       <button class="icon-btn" id="b-settings" aria-label="환경 설정"><svg class="ic"><use href="#i-gear"/></svg></button>
     </div>
   </header>
@@ -881,7 +900,7 @@ const byId = Object.fromEntries(CAST.map(c=>[c.id,c]));
 // 시안용 계정 (실제: users/{uid})
 function DEMO_W(v){ return (window.firebase && !/[?&]demo\b/.test(location.search)) ? 0 : v; }
 const ACCOUNTS = {
-  haeryeong:{loginId:'haeryeong', label:'해령',   role:'GM', main:'no05', roleText:'메인 GM'},
+  haeryeong:{loginId:'haeryeong', label:'해령',   role:'GM', main:'no05', chars:['no05','huck','jamie'], roleText:'메인 GM'},
   seldoa:   {loginId:'seldoa',    label:'설도아', role:'PL', main:'no01', roleText:'PL'},
   minchonaeng:{loginId:'minchonaeng', label:'민초냉', role:'PL', main:'no10', roleText:'PL · 관리자'},
   nuk:      {loginId:'nuk',       label:'눅',     role:'GM', main:null,   roleText:'서브 GM'},
@@ -968,11 +987,13 @@ const LIVE = { user:null, acct:null, raw:null, db:null, auth:null, offs:[], cfg:
                pdaReady:false, pdaOpen:false, unread:0, noticesRaw:null };
 if(!DEMO){ try{ firebase.initializeApp(FB_CONFIG); LIVE.auth=firebase.auth(); LIVE.db=firebase.database(); }catch(e){ console.warn(e); } }
 const SHARD_IDS={'01':'no01','02':'no02','03':'no03','04':'no04','05':'no05','06':'no06','07':'no07','08':'no08','09':'no09','11':'no11'};
+const ACTIVE_KEY=id=>'lc-active-char:'+id;
+function pickActive(key, chars){ let v=null; try{ v=localStorage.getItem(ACTIVE_KEY(key)); }catch(e){} return (v&&chars.includes(v)&&byId[v])?v:(chars.find(k=>byId[k])||null); }
 function liveAcct(uid, u){
-  const chars=Object.keys(u.chars||{}); const main=chars.find(k=>byId[k])||null;
+  const chars=Object.keys(u.chars||{}).filter(k=>u.chars[k]===true); const main=pickActive(uid,chars);
   const isMain = uid===MAIN_GM_UID || u.main===true;
   return { loginId:u.loginId||'', label:u.label||u.loginId||'', role:u.role||'PL', main, chars,
-           roleText: isMain?'메인 GM':u.role==='GM'?'GM':u.role==='NPC'?'NPC 담당':u.role==='SPEC'?'관전':'PL', isMain, npc:u.role==='NPC', spec:u.role==='SPEC' };
+           roleText: isMain?'메인 GM':u.role==='GM'?'GM':u.role==='NPC'?'NPC 담당':u.role==='SPEC'?'관전':'PL', isMain, npc:u.role==='NPC', spec:u.role==='SPEC', key:uid };
 }
 function liveListen(path, fn, onErr){ const r=LIVE.db.ref(path); const h=r.on('value', s=>{ try{ fn(s.val()); }catch(e){ console.warn(path,e); } }, e=>{ console.warn(path, e&&e.code); if(onErr) onErr(e); }); LIVE.offs.push(()=>r.off('value',h)); }
 // 보안 규칙이 옛 버전이면(새 칸이 없으면) GM에게 알려 줌
@@ -1642,7 +1663,27 @@ function applyPrefs(key){
   if(key==='account' && DEMO){ postFrame('character',{type:'viewer',v:demoViewer()}); postFrame('gallery',{type:'viewer',v:demoViewer()}); }
 }
 $('#b-settings').addEventListener('click',openSettings);
-$('#c-acct').addEventListener('click',openSettings);
+/* 계정 칩: 캐릭터가 둘 이상이면 운영 캐릭터 고르기, 하나뿐이면 바로 설정 */
+const myChars=()=>{ const a=me(); return (a.chars&&a.chars.length?a.chars:(a.main?[a.main]:[])).filter(k=>byId[k]); };
+function renderAsList(){
+  const a=me(), list=myChars();
+  $('#as-list').innerHTML=list.map(k=>{ const c=byId[k];
+    return `<button class="as-item ${k===a.main?'on':''}" data-as="${k}" style="--c:${themeColor(c)}"><img src="${IMG}symbol/${k}.webp" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(c.name)}</b><small>${c.no?'No.'+String(c.no).padStart(2,'0'):esc(c.tag||'')}${c.npc?' · NPC':''}</small></span><i class="dot"></i></button>`; }).join('');
+}
+function setActive(k){
+  const a=me(); if(!k||k===a.main||!myChars().includes(k)) return;
+  a.main=k; try{ localStorage.setItem(ACTIVE_KEY(a.key||a.loginId),k); }catch(e){}
+  renderTop(); buildMe(); renderAsList(); introCast(); postFrame('pda',{type:'as',v:k});
+  toast({plain:true,k:'운영 캐릭터',text:`지금은 <b>${esc(byId[k].name)}</b>(으)로 움직입니다`});
+}
+$('#c-acct').addEventListener('click',e=>{
+  if(e.target.closest('#p-acct')){ const b=e.target.closest('[data-as]'); if(b) setActive(b.dataset.as);
+    if(e.target.closest('#as-settings')){ closePops(); openSettings(); } return; }
+  if(myChars().length<2){ closePops(); openSettings(); return; }
+  const pop=$('#p-acct'), open=!pop.classList.contains('open'); closePops();
+  if(open){ renderAsList(); pop.classList.add('open'); $('#c-acct').setAttribute('aria-expanded','true'); AUDIO.sfx('click'); }
+});
+$('#c-acct').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='c-acct') $('#c-acct').click(); });
 
 
 function showNeErr(t){ const el=$('#ne-err'); if(el){ el.style.display='block'; el.innerHTML=t; } else toast({plain:true,k:'[ GM ] 공지',text:t}); }
@@ -1876,7 +1917,7 @@ addEventListener('message', e=>{
     case 'bgm-set': setSiteBgm(d.name||null); break;
     case 'pda': togglePDA(true); break;
     case 'dnd': if(!DEMO){ const f=$('#pda-frame'); f.contentWindow&&f.contentWindow.postMessage({lc:1,type:'dnd',on:!!d.on},'*'); } break;
-    case 'pda-ready': LIVE.pdaReady=true; break;
+    case 'pda-ready': LIVE.pdaReady=true; if(me().main) postFrame('pda',{type:'as',v:me().main}); break;
     case 'pda-state':
       LIVE.pdaOpen=!!d.open; if(!d.open){ $('#pda-frame').classList.remove('open'); try{ window.focus(); }catch(x){} } break;
     case 'pda-unread': setUnreadUI(d.n||0); break;

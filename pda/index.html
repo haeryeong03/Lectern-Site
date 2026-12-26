@@ -444,6 +444,13 @@ input,textarea{font:inherit;color:inherit}
 .adm td .role{font-family:var(--mono);font-size:9.5px;font-weight:600;padding:1px 6px;border:1px solid currentColor}
 .adm td .role.GM{color:var(--brass)}.adm td .role.PL{color:var(--brand-l)}.adm td .role.NPC{color:#9a958a}
 .adm td select{padding:4px 6px!important;font-size:12px!important}
+.cpick{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cpick .ch{display:inline-flex;align-items:center;gap:3px;border:1px solid color-mix(in srgb,var(--c,#7a8a7a) 70%,transparent);background:color-mix(in srgb,var(--c,#7a8a7a) 14%,transparent);padding:1px 2px 1px 7px;font-size:11.5px;line-height:1.6;white-space:nowrap}
+.cpick .ch small{font-family:var(--mono);font-size:9px;color:#9a958a}
+.cpick .ch button{width:16px;height:16px;line-height:14px;text-align:center;color:#9a958a;font-size:11px}
+.cpick .ch button:hover{color:var(--wrath)}
+.cpick select{max-width:150px}
+.cpick .none{color:#6b675e;font-size:12px}
 .adm td .x{color:#6b675e;font-size:11px;border:1px solid #33362f;padding:3px 7px}
 .adm td .x:hover{color:var(--wrath);border-color:var(--wrath)}
 .adm .note{margin:12px 0 0;font-size:11px;color:#6b675e;line-height:1.6}
@@ -530,7 +537,7 @@ html.lc-embed-admin body{overflow:auto}
           <label>역할</label>
           <div class="row2" id="fRole"><button data-r="PL" class="on">PL</button><button data-r="NPC">NPC 담당</button><button data-r="GM">GM</button><button data-r="SPEC">관전</button></div>
           <label id="fCharL">캐릭터</label>
-          <select id="fChar"></select>
+          <div id="fChar"></div>
           <div class="hint" id="fRoleHint"></div>
           <label>아이디 (영문 소문자 · 숫자)</label>
           <input id="fId" autocomplete="off" placeholder="예: seldoa">
@@ -877,7 +884,7 @@ function start(){
   listen(db.ref('settings/gameDate'),'value',s=>{ S.gameDate=s.val()||S.gameDate; ready.date=true; $('#hudDate').textContent=fmtDate(S.gameDate); $('#topDate').textContent=`984년 · 회선 일자 ${fmtDate(S.gameDate)}`; if(ui.tab==='vMembers') renderMembers(); });
   listen(db.ref('users'),'value',s=>{ S.users=s.val()||{}; const mine=S.users[S.uid]; if(!mine){ auth.signOut(); return; } const changed=JSON.stringify(mine)!==JSON.stringify(S.me); S.me=mine; if(changed){ $('#acctName').textContent=label(); if(!myChars().includes(ui.sender) && ui.sender!=='GM') ui.sender=myChars()[0]||(isGM()?'GM':null); renderSender(); applySet(); } renderAdmin(); updateOnline(); });
   listen(db.ref('presence'),'value',s=>{ S.presence=s.val()||{}; updateOnline(); if(ui.tab==='vMembers') renderMembers(); });
-  listen(db.ref('members/'+CH),'value',s=>{ const prev=mySince(); S.members=s.val()||{}; ready.members=true; updateOnline(); if(ui.tab==='vMembers') renderMembers(); if(isNPC()) npcMembershipChanged(prev); });
+  listen(db.ref('members/'+CH),'value',s=>{ const prev=mySince(); S.members=s.val()||{}; ready.members=true; updateOnline(); if(ui.tab==='vMembers') renderMembers(); if(isNPC()) npcMembershipChanged(prev); else { renderSender(); otherNpcWait(); } });
   if(isGM()) listen(db.ref('waiting'),'value',s=>{ S.waiting=s.val()||{}; updateWaitBadge(); if(ui.tab==='vMembers') renderMembers(); });
   // 접속 상태 · 대기 표시
   listen(db.ref('.info/connected'),'value',s=>{
@@ -885,6 +892,7 @@ function start(){
     if(S.connected && window.LC_EMBED!=='admin'){
       const pr=db.ref('presence/'+S.uid); pr.onDisconnect().remove(); pr.set({at:TS,chars:S.me.chars||{}});
       if(isNPC()&&npcChar()){ const w=db.ref('waiting/'+npcChar()); w.onDisconnect().remove(); w.set({uid:S.uid,at:TS}).catch(()=>{}); }
+      otherNpcWait();
     }
   });
   if(!isNPC()) subscribeMessages(0);
@@ -892,7 +900,7 @@ function start(){
   renderSender(); applySet(); updateWaitBadge();
 }
 function refreshAll(){ if(ui.open){ renderLog(); renderSender(); } if(ui.tab==='vMembers') renderMembers(); }
-$('#logoutBtn').onclick=async()=>{ try{ await db.ref('presence/'+S.uid).remove(); if(isNPC()&&npcChar()) await db.ref('waiting/'+npcChar()).remove(); }catch(e){} auth.signOut(); };
+$('#logoutBtn').onclick=async()=>{ try{ await db.ref('presence/'+S.uid).remove(); if(isNPC()&&npcChar()) await db.ref('waiting/'+npcChar()).remove(); for(const k of myChars().filter(k=>C[k]&&C[k].kind==='npc')) await db.ref('waiting/'+k).remove().catch(()=>{}); }catch(e){} auth.signOut(); };
 
 /* ════════════════════════════════════════════════
    MESSAGES
@@ -927,6 +935,10 @@ function npcMembershipChanged(prevSince){
     else { setUnread(ui.unread+1); pingLauncher(); }
   }
 }
+/* NPC 담당이 아닌 계정(PL · GM)이 가진 부서 NPC → 회선에 없으면 GM 승인 대기 목록에 올림 */
+function otherNpcWait(){ if(isNPC()||!S.connected||window.LC_EMBED==='admin'||!S.me) return;
+  myChars().filter(k=>C[k]&&C[k].kind==='npc').forEach(k=>{ const w=db.ref('waiting/'+k);
+    if(S.members[k]) w.remove().catch(()=>{}); else { w.onDisconnect().remove(); w.set({uid:S.uid,at:TS}).catch(()=>{}); } }); }
 function showPending(on){ $('#pending').classList.toggle('on',on); if(on&&npcChar()) $('#pendWho').textContent=`${C[npcChar()]?.badge||''} · ${C[npcChar()]?.name||''} · 승인 대기`; }
 function onNewMsg(m){
   if(m.uid===S.uid){ if(ui.open) appendMsg(m); return; }
@@ -994,8 +1006,9 @@ $('#newPill').onclick=()=>{log.scrollTo({top:log.scrollHeight,behavior:'smooth'}
 /* ════════════════════════════════════════════════
    COMPOSER
    ════════════════════════════════════════════════ */
+const canSpeak=k=>!C[k]||C[k].kind!=='npc'||isNPC()||!!S.members[k];
 function renderSender(){
-  const sw=$('#senderSw'); const opts=[...myChars()]; if(isGM()) opts.push('GM');
+  const sw=$('#senderSw'); const opts=myChars().filter(canSpeak); if(isGM()) opts.push('GM');
   if(!opts.includes(ui.sender)) ui.sender=opts[0]||null;
   sw.innerHTML = opts.length? `<span class="sw">${opts.map(o=>`<button data-s="${esc(o)}" class="${o===ui.sender?'on':''} ${o==='GM'?'gm':''}">${o==='GM'?'GM':esc(C[o]?.name)}</button>`).join('')}</span>` : '<span style="color:var(--wrath)">연결된 캐릭터 없음</span>';
   $('#composer').classList.toggle('gm',ui.sender==='GM');
@@ -1087,6 +1100,19 @@ function updateOnline(){ const on=onlineChars(); const n=lcbOrder().filter(k=>on
    ════════════════════════════════════════════════ */
 let fRole='PL';
 let admApp=null; const admAuth=()=>{ if(!admApp) admApp=firebase.initializeApp(firebaseConfig,'admin-create'); return admApp.auth(); };
+/* 한 계정 = 캐릭터 여러 명 (PL 캐릭터 · LCB NPC · 부서 NPC를 섞어서) */
+function addOptions(role,have){
+  const used=new Set(); Object.entries(S.users).forEach(([u,x])=>Object.keys(x.chars||{}).forEach(k=>used.add(k)));
+  const opt=k=>`<option value="${esc(k)}">${C[k].kind==='npc'?`[${esc(C[k].badge||'NPC')}] `:''}${esc(C[k].name)}${C[k].kind!=='npc'&&C[k].no?' · '+esc(C[k].no):''}${used.has(k)?' — 사용 중':''}</option>`;
+  const lcb=lcbOrder().filter(k=>!have.includes(k)), npc=Object.keys(C).filter(k=>C[k].kind==='npc'&&!have.includes(k)).sort((a,b)=>(C[a].order||0)-(C[b].order||0));
+  const first = role==='NPC' ? [['부서 NPC',npc],['LCB',lcb]] : [['LCB',lcb],['부서 NPC',npc]];
+  return `<option value="">+ 캐릭터 추가</option>`+first.filter(g=>g[1].length).map(([n,ks])=>`<optgroup label="${n}">${ks.map(opt).join('')}</optgroup>`).join('');
+}
+function chipsHTML(keys,role,u){
+  const chips=keys.filter(k=>C[k]).map(k=>`<span class="ch" style="--c:${C[k].color||'#7a8a7a'}">${esc(C[k].name)}${C[k].kind==='npc'?' <small>NPC</small>':''}<button title="빼기" data-rm="${esc(k)}" ${u?`data-u="${u}"`:''}>✕</button></span>`).join('');
+  return `<div class="cpick">${chips||'<span class="none">캐릭터 없음</span>'}<select ${u?`data-u="${u}" data-role="${role}"`:'id="fAdd"'}>${addOptions(role,keys)}</select></div>`;
+}
+const firstNpc=keys=>keys.find(k=>C[k]&&C[k].kind==='npc')||null;
 function charOptions(role,cur){
   const used=new Set(); Object.entries(S.users).forEach(([u,x])=>Object.keys(x.chars||{}).forEach(k=>used.add(k)));
   let ks = role==='NPC' ? Object.keys(C).filter(k=>C[k].kind==='npc').sort((a,b)=>(C[a].order||0)-(C[b].order||0)) : lcbOrder();
@@ -1095,8 +1121,13 @@ function charOptions(role,cur){
   h+=ks.map(k=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${C[k].kind==='npc'?`[${esc(C[k].badge)}] `:''}${esc(C[k].name)} ${C[k].kind!=='npc'?'· '+esc(C[k].no):''}${used.has(k)&&k!==cur?' — 사용 중':''}</option>`).join('');
   return h;
 }
-function renderAdminForm(){ $$('#fRole button').forEach(b=>b.classList.toggle('on',b.dataset.r===fRole)); $('#fChar').innerHTML=charOptions(fRole); $('#fChar').disabled=fRole==='SPEC';
-  $('#fRoleHint').textContent = {PL:'PL — 고른 캐릭터로 PDA에서 말합니다.',NPC:'NPC 담당 — 부서 NPC로 말하고, 회선에 들어온 뒤의 대화만 봅니다.',GM:'GM — 캐릭터 없이도 GM으로 발신 · 공지 · 기록 수정 · 자료실 사용.',SPEC:'관전 — 스토리 · 캐릭터 공개 기록 · 모음집을 보고, 뽑기 · 던전은 연습 기록으로 체험합니다. PDA는 쓸 수 없습니다.'}[fRole]||''; }
+let fPicked=[];
+function renderPicked(){ const box=$('#fChar'); if(fRole==='SPEC'){ box.innerHTML='<div class="cpick"><span class="none">— 관전 계정은 캐릭터 없음</span></div>'; return; }
+  box.innerHTML=chipsHTML(fPicked,fRole,null);
+  $('#fAdd').onchange=e=>{ const k=e.target.value; if(k&&!fPicked.includes(k)) fPicked.push(k); renderPicked(); };
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ fPicked=fPicked.filter(k=>k!==b.dataset.rm); renderPicked(); }); }
+function renderAdminForm(){ $$('#fRole button').forEach(b=>b.classList.toggle('on',b.dataset.r===fRole)); if(fRole==='SPEC') fPicked=[]; renderPicked();
+  $('#fRoleHint').textContent = {PL:'PL — 고른 캐릭터로 PDA에서 말합니다. 여러 명을 넣을 수 있고, 부서 NPC는 GM이 회선에 들인 뒤에 말할 수 있어요.',NPC:'NPC 담당 — 부서 NPC로 말하고, 회선에 들어온 뒤의 대화만 봅니다.',GM:'GM — 캐릭터 없이도 GM으로 발신 · 공지 · 기록 수정 · 자료실 사용.',SPEC:'관전 — 스토리 · 캐릭터 공개 기록 · 모음집을 보고, 뽑기 · 던전은 연습 기록으로 체험합니다. PDA는 쓸 수 없습니다.'}[fRole]||''; }
 $$('#fRole button').forEach(b=>b.onclick=()=>{fRole=b.dataset.r;renderAdminForm()});
 function renderAdmin(){
   if(!isMain()||!$('#admin').classList.contains('on')) return;
@@ -1104,8 +1135,13 @@ function renderAdmin(){
   $('#admCount').textContent=`등록된 계정 · ${rows.length}`;
   $('#admRows').innerHTML=rows.map(([u,x])=>{const cur=Object.keys(x.chars||{})[0]||''; const self=u===MAIN_GM_UID;
     return `<tr><td><span class="id">${esc(x.loginId)}</span>${x.main?' <span class="role GM">MAIN</span>':''}</td><td>${esc(x.label||'')}</td><td><span class="role ${x.role}">${x.role}</span></td>
-    <td>${x.role==='SPEC'?'<span style="color:#6b675e;font-size:12px">— 관전</span>':`<select data-u="${u}" data-role="${x.role}">${charOptions(x.role,cur)}</select>`}</td><td>${self?'':`<button class="x" data-del="${u}">해제</button>`}</td></tr>`}).join('');
-  $$('#admRows select').forEach(s=>s.onchange=async()=>{ const u=s.dataset.u, k=s.value; const up={}; up['users/'+u+'/chars']=k?{[k]:true}:null; if(s.dataset.role==='NPC') up['users/'+u+'/npcChar']=k||null; try{ await db.ref().update(up); }catch(e){ alert2('변경 실패: '+(e.code||e.message)); } });
+    <td>${x.role==='SPEC'?'<span style="color:#6b675e;font-size:12px">— 관전</span>':chipsHTML(Object.keys(x.chars||{}),x.role,u)}</td><td>${self?'':`<button class="x" data-del="${u}">해제</button>`}</td></tr>`}).join('');
+  const save=async(u,keys)=>{ const x=S.users[u]||{}; const up={}; up['users/'+u+'/chars']=keys.length?Object.fromEntries(keys.map(k=>[k,true])):null;
+    if(x.role==='NPC') up['users/'+u+'/npcChar']=(keys.includes(x.npcChar)?x.npcChar:firstNpc(keys))||null;
+    try{ await db.ref().update(up); }catch(e){ alert2('변경 실패: '+(e.code||e.message)); } };
+  $$('#admRows select[data-u]').forEach(s=>s.onchange=()=>{ const u=s.dataset.u, k=s.value; if(!k) return; const keys=Object.keys(S.users[u]?.chars||{}); if(!keys.includes(k)) keys.push(k); save(u,keys); });
+  $$('#admRows [data-rm]').forEach(b=>b.onclick=()=>{ const u=b.dataset.u, keys=Object.keys(S.users[u]?.chars||{}).filter(k=>k!==b.dataset.rm);
+    if(S.users[u]?.role==='NPC' && !firstNpc(keys)) return alert2('NPC 담당 계정에는 부서 NPC가 한 명 이상 남아 있어야 합니다.'); save(u,keys); });
   $$('#admRows [data-del]').forEach(b=>b.onclick=async()=>{ if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='정말 해제?'; setTimeout(()=>{b.dataset.c='';b.textContent='해제'},3000); return; } try{ await db.ref('users/'+b.dataset.del).remove(); }catch(e){ alert2('해제 실패: '+(e.code||e.message)); } });
 }
 function alert2(t){ $('#fRes').style.color='var(--wrath)'; $('#fRes').textContent=t; }
@@ -1163,21 +1199,22 @@ function renderPeople(){
 $('#admClose').onclick=()=>$('#admin').classList.remove('on');
 $('#admin').addEventListener('click',e=>{ if(e.target.id==='admin') $('#admin').classList.remove('on'); });
 $('#fMake').onclick=async()=>{
-  const id=$('#fId').value.trim().toLowerCase(), pw=$('#fPw').value, lb=$('#fLabel').value.trim(), ch=$('#fChar').value;
+  const id=$('#fId').value.trim().toLowerCase(), pw=$('#fPw').value, lb=$('#fLabel').value.trim(), picks=fRole==='SPEC'?[]:fPicked.slice();
   const res=$('#fRes'); res.style.color='';
   if(!/^[a-z0-9_.-]{2,20}$/.test(id)) return alert2('아이디는 영문 소문자·숫자·_ . - 로 2~20자입니다.');
   if(pw.length<6) return alert2('비밀번호는 6자 이상이어야 합니다.');
-  if(fRole!=='GM' && fRole!=='SPEC' && !ch) return alert2('캐릭터를 선택하세요.');
+  if(fRole!=='GM' && fRole!=='SPEC' && !picks.length) return alert2('캐릭터를 한 명 이상 고르세요.');
+  if(fRole==='NPC' && !firstNpc(picks)) return alert2('NPC 담당 계정에는 부서 NPC가 한 명 이상 있어야 합니다.');
   if(Object.values(S.users).some(x=>x.loginId===id)) return alert2('이미 등록된 아이디입니다.');
   $('#fMake').disabled=true; res.textContent='만드는 중…';
   try{
     const cred=await admAuth().createUserWithEmailAndPassword(id+EMAIL_DOMAIN,pw);
     const uid=cred.user.uid; await admAuth().signOut();
-    const rec={loginId:id,label:lb||id,role:fRole,chars:ch?{[ch]:true}:{}};
-    if(fRole==='NPC') rec.npcChar=ch;
+    const rec={loginId:id,label:lb||id,role:fRole,chars:Object.fromEntries(picks.map(k=>[k,true]))};
+    if(fRole==='NPC') rec.npcChar=firstNpc(picks);
     await db.ref('users/'+uid).set(rec);
     res.style.color='var(--brand-l)'; res.innerHTML=`완료 — <b>${esc(id)}</b> / 비밀번호를 계정 주인에게 전달하세요.`;
-    $('#fId').value=''; $('#fPw').value=''; $('#fLabel').value=''; renderAdminForm();
+    $('#fId').value=''; $('#fPw').value=''; $('#fLabel').value=''; fPicked=[]; renderAdminForm();
   }catch(x){ alert2(authErr(x)); try{ await admAuth().signOut(); }catch(e){} }
   $('#fMake').disabled=false;
 };
@@ -1452,6 +1489,7 @@ window.LC_setDND=function(on){ ui.dnd=!!on; if(!on && ui.held && !ui.open){ cons
   LC_on('pda-open', d => { if(d.jump) jumpTo=d.jump; openPDA(d.mode); });
   LC_on('pda-close', () => closePDA());
   LC_on('dnd', d => window.LC_setDND(!!d.on));
+  LC_on('as', d => { if(d.v && myChars().includes(d.v) && canSpeak(d.v)){ ui.sender=d.v; try{ renderSender(); }catch(e){} } });
 
   // 계정 관리 화면의 닫기 = 로비로
   if(E==='admin'){ $('#admClose').onclick = () => LC_post({type:'go', to:'lobby'}); }
