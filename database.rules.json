@@ -92,6 +92,28 @@
         "spent": {
           ".validate": "newData.isNumber() && (auth.uid === 'KMQiVU56l0ZABbXwUlRN04vSnQG2' || root.child('users/'+auth.uid+'/main').val() === true || !data.exists() || newData.val() >= data.val())"
         }
+      },
+      "miniPending": {
+        ".read": "auth != null && (auth.uid === 'KMQiVU56l0ZABbXwUlRN04vSnQG2' || root.child('users/'+auth.uid+'/main').val() === true || auth.uid === root.child('gacha/config/sherUid').val() || root.child('users/'+auth.uid+'/chars/no10').val() === true)",
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && root.child('users/'+auth.uid).exists() && newData.child('uid').val() === auth.uid) || (!newData.exists() && (auth.uid === 'KMQiVU56l0ZABbXwUlRN04vSnQG2' || root.child('users/'+auth.uid+'/main').val() === true || auth.uid === root.child('gacha/config/sherUid').val() || root.child('users/'+auth.uid+'/chars/no10').val() === true)))",
+          ".validate": "!newData.exists() || (newData.child('t').isNumber() && newData.child('uid').isString() && newData.child('r').hasChildren())",
+          "r": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-4]$/) && newData.isString() && newData.val().matches(/^(0[1-9]|11)$/)"
+            }
+          },
+          "label": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          }
+        }
+      },
+      "miniDaily": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.child('day').isString() && newData.child('n').isNumber() && newData.child('n').val() >= 0 && newData.child('n').val() <= 3"
+        }
       }
     },
     "notices": {

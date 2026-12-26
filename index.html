@@ -548,6 +548,13 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
 #space .sbar .sb-t i{font-style:normal;font-family:var(--serif-en);font-size:11px;letter-spacing:.24em;color:var(--ink3)}
 #space .sbar .sb-k{color:var(--accent,var(--brass))}
 #space .sbar .sp{flex:1}
+#space .sbar .sb-bgm{display:flex;align-items:center;gap:4px;margin-right:6px}
+#space .sbar .sb-bgm button{width:28px;padding:0;justify-content:center}
+#space .sbar .sb-bgm .ic{width:12px;height:12px}
+#space .sbar .sb-track{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink3);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 4px}
+#space .sbar .sb-bgm input[type=range]{width:84px}
+#space .sbar .sb-bgm.off{display:none}
+@media (max-width:760px){ #space .sbar .sb-track,#space .sbar .sb-bgm input{display:none} }
 #space .sbar .badge{display:none}
 #space .sbar .badge.on{display:grid}
 #frames{position:relative;min-height:0;grid-row:2}
@@ -785,6 +792,13 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
       <button id="sb-back" title="로비로 (Esc)">‹ LOBBY</button>
       <span class="sb-t"><span class="sb-k" id="sb-k">[ 01. ]</span><b id="sb-kr">—</b><i id="sb-en">—</i></span>
       <span class="sp"></span>
+      <span class="sb-bgm" id="sb-bgm" title="로비 BGM">
+        <button data-bgm="prev" aria-label="이전 곡"><svg class="ic"><use href="#i-prev"/></svg></button>
+        <button data-bgm="toggle" aria-label="재생/정지"><svg class="ic" id="sb-pp"><use href="#i-pause"/></svg></button>
+        <button data-bgm="next" aria-label="다음 곡"><svg class="ic"><use href="#i-next"/></svg></button>
+        <span class="sb-track" id="sb-track">—</span>
+        <input type="range" min="0" max="100" data-vol="bgm" aria-label="BGM 크기">
+      </span>
       <button id="sb-pda" title="PDA · 사내 회선">PDA <span class="badge" id="sb-badge">0</span></button>
       <button id="sb-set" title="환경 설정">설정</button>
     </div>
@@ -869,12 +883,12 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
 </div>
 
 <!-- Firebase (불러오지 못하면 자동으로 시안 모드) -->
-<script src="media/media.js?v=c3-1227b"></script>
+<script src="media/media.js?v=c3-1227c"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="lc-assets.js?v=c3-1227b"></script>
-<script src="lobby-deco.js?v=c3-1227b"></script>
+<script src="lc-assets.js?v=c3-1227c"></script>
+<script src="lobby-deco.js?v=c3-1227c"></script>
 <script>
 /* =========================================================
    데이터 — 통합 단계에서 Firebase(Realtime Database)로 교체
@@ -932,7 +946,7 @@ function shardLeft(){
     const o=(typeof LIVE!=='undefined'&&LIVE.official)||null, acct=(typeof LIVE!=='undefined'&&LIVE.raw)||{};
     if(o && acct.chars && acct.chars.no10===true){ const m=o.mini||{}; return Math.max(0,3-(m.day===day?(m.n|0):0)); }
     const uid=(typeof LIVE!=='undefined'&&LIVE.user&&LIVE.user.uid)||'guest';
-    const v=JSON.parse(localStorage.getItem('lc_shard_daily_'+uid)||'null'); return Math.max(0,3-(v&&v.day===day?(v.n|0):0));
+    const v=(typeof LIVE!=='undefined'&&LIVE.miniDaily)||JSON.parse(localStorage.getItem('lc_shard_daily_'+uid)||'null'); return Math.max(0,3-(v&&v.day===day?(v.n|0):0));
   }catch(e){ return 3; }
 }
 
@@ -995,6 +1009,22 @@ function liveAcct(uid, u){
   return { loginId:u.loginId||'', label:u.label||u.loginId||'', role:u.role||'PL', main, chars,
            roleText: isMain?'메인 GM':u.role==='GM'?'GM':u.role==='NPC'?'NPC 담당':u.role==='SPEC'?'관전':'PL', isMain, npc:u.role==='NPC', spec:u.role==='SPEC', key:uid };
 }
+let miniBusy=false;
+async function mergeMiniPending(v){
+  if(!v || miniBusy) return; miniBusy=true;
+  try{
+    for(const [id,p] of Object.entries(v)){
+      const list=Object.values(p&&p.r||{}).filter(k=>SHARD_IDS[k]).slice(0,5); if(!list.length){ await LIVE.db.ref('gacha/miniPending/'+id).remove().catch(()=>{}); continue; }
+      const r=await LIVE.db.ref('gacha/official').transaction(cur=>{ if(!cur) return; cur.miniApplied=cur.miniApplied||{}; if(cur.miniApplied[id]) return cur;
+        cur.shards=cur.shards||{}; list.forEach(k=>cur.shards[k]=(Number(cur.shards[k])||0)+1);
+        const h=Array.isArray(cur.miniLog)?cur.miniLog:Object.values(cur.miniLog||{}); h.push({t:p.t||Date.now(),r:list,by:p.label||'',uid:p.uid||''}); cur.miniLog=h.slice(-30);
+        const ks=Object.keys(cur.miniApplied); if(ks.length>300) ks.slice(0,ks.length-300).forEach(k=>delete cur.miniApplied[k]);
+        cur.miniApplied[id]=Date.now(); cur.rev=(cur.rev||0)+1; return cur; });
+      if(r.committed) await LIVE.db.ref('gacha/miniPending/'+id).remove().catch(()=>{});
+    }
+  }catch(e){ console.warn('miniPending merge',e); }
+  miniBusy=false;
+}
 function liveListen(path, fn, onErr){ const r=LIVE.db.ref(path); const h=r.on('value', s=>{ try{ fn(s.val()); }catch(e){ console.warn(path,e); } }, e=>{ console.warn(path, e&&e.code); if(onErr) onErr(e); }); LIVE.offs.push(()=>r.off('value',h)); }
 // 보안 규칙이 옛 버전이면(새 칸이 없으면) GM에게 알려 줌
 function rulesOld(where){
@@ -1004,6 +1034,9 @@ function rulesOld(where){
 }
 function liveStart(){
   const uid=LIVE.user.uid;
+  // 파편 조정 보상 — 다른 계정이 보낸 파편을 셰르 공식 기록에 합침 (셰르 · 메인 GM 접속 중일 때)
+  liveListen('gacha/miniDaily/'+uid, v=>{ LIVE.miniDaily=v; }, ()=>{});
+  { const u0=LIVE.raw||{}; if(uid===MAIN_GM_UID || u0.main===true || (u0.chars&&u0.chars.no10===true)) liveListen('gacha/miniPending', v=>mergeMiniPending(v), ()=>{}); }
   liveListen('users/'+uid, v=>{ if(!v) return; LIVE.raw=v; LIVE.acct=liveAcct(uid,v); renderTop(); buildMe(); renderNotices(); postFrame('story',{type:'user',label:me().label+' · '+me().roleText}); });
   liveListen('settings/gameDate', v=>{ if(v){ GAME.date=v; renderTop(); cornerTick(); } });
   liveListen('gacha/config', v=>{ LIVE.cfg=v||{}; liveWallet(); });
@@ -1344,6 +1377,7 @@ function updateBgmUI(){
   $('#c-bgm').title='BGM · '+tr.en; $('#bgm-track').textContent=tr.en; $('#bgm-track-kr').textContent=tr.kr;
   $('#bgm-idx').textContent=`${String(prefs.track+1).padStart(2,'0')} / ${String(AUDIO.tracks.length).padStart(2,'0')}`;
   $('#bgm-pp').innerHTML=`<use href="#i-${prefs.playing?'pause':'play'}"/>`;
+  { const sp=$('#sb-pp'); if(sp) sp.innerHTML=`<use href="#i-${prefs.playing?'pause':'play'}"/>`; const st=$('#sb-track'); if(st){ st.textContent=tr.en; st.title=tr.en+' · '+tr.kr; } }
   $('#c-bgm').classList.toggle('bgm-on',prefs.playing && entered);
   document.querySelectorAll('[data-vol]').forEach(r=>{ r.value=prefs[r.dataset.vol]; r.style.setProperty('--p',r.value+'%'); });
   document.querySelectorAll('[data-volv]').forEach(s=>s.textContent=prefs[s.dataset.volv]);
@@ -1742,7 +1776,7 @@ const frameEl={};
 function demoViewer(){ const a=me(); return {label:a.label, role:a.role, gm:a.role==='GM', chars:a.main?[a.main]:[]}; }
 function demoViewerQS(){ const v=demoViewer(); return 'role='+v.role+'&u='+encodeURIComponent(v.label)+(v.chars[0]?'&as='+v.chars[0]:''); }
 /* 사이트 업데이트 표시 — 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않음 */
-const LC_BUILD='c3-1227b';
+const LC_BUILD='c3-1227c';
 function withBuild(u){ const i=u.indexOf('#'), base=i<0?u:u.slice(0,i), hash=i<0?'':u.slice(i); return base+(base.includes('?')?'&':'?')+'v='+LC_BUILD+hash; }
 function postFrame(id,msg){ const f=frameEl[id]; if(f&&f.contentWindow){ msg.lc=1; try{ f.contentWindow.postMessage(msg,'*'); }catch(e){} } }
 /* ── 모음집 연동: 해금 기록 · 사이트 BGM ── */
@@ -1808,7 +1842,7 @@ function renderSpace(id){
 }
 function showFrame(id,F,m){
   $('#space').classList.add('framed'); $('#app').classList.add('in-frame');
-  $('#sbar').classList.toggle('hide',!F.bar);
+  $('#sbar').classList.toggle('hide',!F.bar); { const sb=$('#sb-bgm'); if(sb) sb.classList.toggle('off',F.bgm==='pause'); }
   $('#sb-k').textContent=`[ ${m.num}. ]`; $('#sb-kr').textContent=m.kr; $('#sb-en').textContent=m.en.toUpperCase();
   let f=frameEl[id];
   if(!f){

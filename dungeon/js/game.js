@@ -69,10 +69,36 @@
   const charColor = (c) => (S.theme === 'dark' ? c.colorDark || c.color : c.colorLight || c.color);
   const sinVar = (s) => `var(--sin-${s})`;
   const idsOf = (cid) => D.IDENTITIES.filter((i) => i.char === cid);
-  const ownedIds = (cid) => idsOf(cid).filter((i) => S.own === 'all' || i.grade === 1);
+  /* 셰르 공식 기록(뽑기 gacha/official)의 보유 인격 · E.G.O. — 불러오면 이것만 던전에 들어감 */
+  const SHER = { ready: false, ids: new Set(), egos: new Set(), err: '' };
+  const ownedIds = (cid) => idsOf(cid).filter((i) => i.grade === 1 || (SHER.ready ? SHER.ids.has(i.id) : S.own === 'all'));
   const baseIdOf = (cid) => idsOf(cid).find((i) => i.grade === 1);
   const egosOf = (cid) => D.EGOS.filter((e) => e.char === cid);
-  const ownedEgos = (cid) => egosOf(cid).filter((e) => e.base || S.own === 'all');
+  const ownedEgos = (cid) => egosOf(cid).filter((e) => e.base || (SHER.ready ? SHER.egos.has(e.id) : S.own === 'all'));
+  (function linkSher() {
+    const norm = (x) => String(x || '').replace(/[\s()（）「」]/g, '');
+    const cat = window.LC_CATALOG || [];
+    const apply = (owned) => {
+      const has = new Set(Object.keys(owned || {}));
+      const names = new Set(cat.filter((c) => has.has(c.id) && c.grade !== 'ego').map((c) => norm(c.name)));
+      const egoKeys = new Set(cat.filter((c) => has.has(c.id) && c.grade === 'ego').map((c) => c.char + '|' + norm(c.name)));
+      SHER.ids = new Set(D.IDENTITIES.filter((i) => i.grade > 1 && names.has(norm(i.name))).map((i) => i.id));
+      SHER.egos = new Set(D.EGOS.filter((e) => !e.base && egoKeys.has(e.char.slice(2) + '|' + norm(e.name))).map((e) => e.id));
+      SHER.ready = true;
+      if (currentView === 'setup') renderSetup();
+    };
+    if (!window.firebase || /[?&]demo\b/.test(location.search)) { SHER.err = '시안 모드'; return; }
+    try {
+      const cfg = { apiKey: 'AIzaSyARSLd9Xs7s98PTf6ht5gVtJM2OBe3Sobw', authDomain: 'lectern-company.firebaseapp.com',
+        databaseURL: 'https://lectern-company-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'lectern-company',
+        storageBucket: 'lectern-company.firebasestorage.app', messagingSenderId: '719328977812', appId: '1:719328977812:web:5159887c26083d2c6fa581' };
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+      app.auth().onAuthStateChanged((u) => {
+        if (!u) { SHER.ready = false; SHER.err = '로그인 전'; if (currentView === 'setup') renderSetup(); return; }
+        app.database().ref('gacha/official/owned').on('value', (s) => apply(s.val()), (e) => { SHER.err = '기록을 읽지 못함'; console.warn(e); });
+      });
+    } catch (e) { SHER.err = '연결 실패'; console.warn(e); }
+  })();
   const baseEgoOf = (cid) => egosOf(cid).find((e) => e.base);
   const hasSin = (idt, sin) => idt.skills.some((s) => s.sin === sin);
   const P = (cid) => run.party[cid];
@@ -334,7 +360,7 @@
           <h2>인격과 E.G.O.를 고르고 출전 순서를 정하세요</h2>
           <p>입장 시 인격 교체는 무료입니다. 앞의 <b class="accent">5명</b>이 전투에 서고, 나머지 5명은 대기하다가 한 명이 쓰러지면 순서대로 들어옵니다.</p>
         </div>
-        <div class="mono small dim nowrap">LV ${S.level} · ${S.own === 'all' ? '보유: 전체 (테스트)' : '보유: 기본 인격만'}</div>
+        <div class="mono small dim nowrap">LV ${S.level} · ${SHER.ready ? `보유: 셰르 공식 기록 (인격 ${SHER.ids.size} · E.G.O. ${SHER.egos.size})` : S.own === 'all' ? '보유: 전체 (테스트)' : '보유: 기본 인격만'}</div>
       </div>
       <div class="setup-body">
         <div class="roster" data-drag-scroll><div class="roster-grid" id="roster"></div></div>
@@ -1339,7 +1365,7 @@
         <div class="field"><label>테마</label><div class="seg" data-k="theme"><button data-v="dark">심야 단말기 (다크)</button><button data-v="light">양피지 서고 (라이트)</button></div></div>
         <div class="field"><label>이벤트 글자 출력</label><div class="seg" data-k="typeSpeed"><button data-v="normal">보통</button><button data-v="fast">빠르게</button><button data-v="off">바로 표시</button></div></div>
         <div class="field"><label>현재 레벨 (GM 설정)</label><div style="display:flex;gap:8px;align-items:center"><input class="num-in" type="number" min="1" max="99" value="${S.level}" id="lv-in"><small>스토리 1장당 +5 · 다음 판부터 적용${inRun ? ` (진행 중인 판은 LV ${run.level})` : ''}</small></div></div>
-        <div class="field"><label>보유 인격 · E.G.O.</label><div class="seg" data-k="own"><button data-v="all">전체 보유 (테스트)</button><button data-v="base">기본 인격만</button></div><small>4단계에서 뽑기 기록(Firebase)과 연결합니다. 지금은 시험용 전환입니다.</small></div>
+        <div class="field"><label>보유 인격 · E.G.O.</label><div class="seg" data-k="own"><button data-v="all">전체 보유 (테스트)</button><button data-v="base">기본 인격만</button></div><small>${SHER.ready ? '지금은 <b>셰르 공식 기록</b>(거울 뽑기)을 따르므로 이 설정은 쓰이지 않습니다.' : `셰르 공식 기록을 불러오지 못했을 때(${SHER.err || '연결 중'})만 쓰이는 시험용 전환입니다.`}</small></div>
         <div class="rule"></div>
         <div class="field"><label>시험용</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" id="mad-reset">이번 주 광기 기록 0으로</button></div></div>`,
       buttons: [{ label: '닫기', cls: 'primary', value: true }],
@@ -1385,5 +1411,5 @@
   if ('requestIdleCallback' in window) requestIdleCallback(preload); else setTimeout(preload, 800);
 
   // 개발 확인용
-  window.__MD = { get run() { return run; }, genMap, D, beginBattle, enterNode, resume };
+  window.__MD = { get run() { return run; }, genMap, D, beginBattle, enterNode, resume, SHER };
 })();

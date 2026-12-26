@@ -12,7 +12,7 @@
     if(!t){ try{ t=(JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme); }catch(e){} }
     document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
 </script>
-<script src="../lc-bridge.js?v=c3-1227b"></script>
+<script src="../lc-bridge.js?v=c3-1227c"></script>
 <style>
 :root{
   --serif-en:'Cormorant Garamond','Noto Serif KR',serif; --serif-kr:'Noto Serif KR','Cormorant Garamond',serif;
@@ -276,7 +276,10 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;op
    Lectern Company — 파편 조정 (로비 06) v1.0 · CANTO 3
    · 무작위 조정: 8종 중 1종, 하루 3회(자정 KST 리셋), 성공 시 캐릭터 파편 무작위 5개
    · 지정 연습: 8종 중 골라서, 파편 없음 · 횟수 제한 없음
-   · 지급처: 셰르 계정 → 공식 기록(gacha/official) / 그 밖의 계정 → 그 계정의 연습 기록(이 브라우저)
+   · 지급처: 모두 LCB 공식 기록(셰르)으로 —
+       셰르 · 메인 GM 계정 → 바로 공식 기록(gacha/official)
+       그 밖의 계정 → 전달 대기(gacha/miniPending) → 셰르나 메인 GM이 접속해 있으면 곧바로 공식 기록에 합쳐짐
+   · 하루 3회는 계정마다 따로 셈 (셰르: 공식 기록 / 그 밖: gacha/miniDaily/{계정})
    · 모든 게임 1판 최대 60초
    ========================================================= */
 const FB_CONFIG = {
@@ -320,12 +323,14 @@ const SFX={ tick:()=>tone(1200,.04,'square',.03), ok:()=>{tone(660,.12);tone(990
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.08,i*.09)), lose:()=>[392,330,262].forEach((f,i)=>tone(f,.3,'sine',.07,i*.12)) };
 
 /* ── 계정 · 기록 ── */
-const S={ uid:null, sher:false, cfg:{}, official:null, ready:false, run:null };
+const S={ uid:null, sher:false, writer:false, label:'', cfg:{}, official:null, daily:null, ready:false, run:null };
+const MAIN_GM_UID='KMQiVU56l0ZABbXwUlRN04vSnQG2';
 let DB=null;
 const dailyKey=()=>'lc_shard_daily_'+(S.uid||'guest');
 const pracKey=()=>'lc_gacha_practice_'+(S.uid||'guest');
 function usedToday(){
   if(S.sher){ const m=(S.official&&S.official.mini)||{}; return m.day===kstDay()?(m.n|0):0; }
+  if(DB&&S.uid){ const m=S.daily||{}; return m.day===kstDay()?(m.n|0):0; }
   try{ const v=JSON.parse(localStorage.getItem(dailyKey())||'null'); return v&&v.day===kstDay()?(v.n|0):0; }catch(e){ return 0; }
 }
 function left(){ return Math.max(0,DAILY-usedToday()); }
@@ -336,17 +341,28 @@ async function spendTry(){   // 시작할 때 1회 차감 (새로 고침으로 �
     if(!r.committed) throw new Error('limit');
     S.official=r.snapshot.val(); return;
   }
+  if(DB&&S.uid){
+    let r=null; try{ r=await DB.ref('gacha/miniDaily/'+S.uid).transaction(cur=>{ const n=cur&&cur.day===day?(cur.n|0):0; if(n>=DAILY) return; return {day,n:n+1}; }); }
+    catch(e){ console.warn('miniDaily',e); r=null; }   // 보안 규칙이 옛 버전이면 이 브라우저로 셈
+    if(r){ if(!r.committed) throw new Error('limit'); S.daily=r.snapshot.val(); return; }
+    S.daily=null; const n0=(()=>{ try{ const v=JSON.parse(localStorage.getItem(dailyKey())||'null'); return v&&v.day===day?(v.n|0):0; }catch(e){ return 0; } })();
+    if(n0>=DAILY) throw new Error('limit'); try{ localStorage.setItem(dailyKey(),JSON.stringify({day,n:n0+1})); }catch(e){} return;
+  }
   const n=usedToday(); if(n>=DAILY) throw new Error('limit');
   try{ localStorage.setItem(dailyKey(),JSON.stringify({day,n:n+1})); }catch(e){}
 }
 async function grant(list){   // list: ['01','04',…] 5개
   const add={}; list.forEach(id=>add[id]=(add[id]||0)+1);
-  if(S.sher){
+  if(DB&&S.uid&&!S.writer){   // 일반 계정 → 전달 대기 (셰르 · 메인 GM이 접속하면 공식 기록에 합쳐짐)
+    try{ await DB.ref('gacha/miniPending').push({uid:S.uid,label:(S.label||'').slice(0,40),r:list,t:firebase.database.ServerValue.TIMESTAMP}); return 'pending'; }
+    catch(e){ console.warn('miniPending',e); throw new Error('rules'); }
+  }
+  if(S.writer){
     const r=await DB.ref('gacha/official').transaction(cur=>{ if(!cur) return; cur.shards=cur.shards||{};
       Object.entries(add).forEach(([k,v])=>cur.shards[k]=(Number(cur.shards[k])||0)+v);
       const h=Array.isArray(cur.miniLog)?cur.miniLog:Object.values(cur.miniLog||{}); h.push({t:Date.now(),r:list}); cur.miniLog=h.slice(-30);
       cur.rev=(cur.rev||0)+1; return cur; });
-    if(!r.committed) throw new Error('grant'); S.official=r.snapshot.val(); return 'official';
+    if(!r.committed) throw new Error('grant'); if(S.sher) S.official=r.snapshot.val(); return 'official';
   }
   let p=null; try{ p=JSON.parse(localStorage.getItem(pracKey())||'null'); }catch(e){}
   if(!p){ const sh={}; CHARS.forEach(([id])=>sh[id]=Number(S.cfg.startShards)||0); p={owned:{},shards:sh,spent:0,pulls:0,log:[],rev:0,created:Date.now()}; }
@@ -361,8 +377,8 @@ function renderHub(){
   $('#pips').innerHTML=Array.from({length:DAILY},(_,i)=>`<i class="${i<l?'':'off'}"></i>`).join('');
   const b=$('#b-rand'); b.disabled=!S.ready||l<=0;
   $('#rand-note').textContent=!S.ready?'계정 확인 중…':l<=0?'오늘 조정을 모두 썼습니다 · 자정에 다시 채워져요':`오늘 ${l}회 남음`;
-  $('#who').textContent=S.sher?'OFFICIAL · 셰르 공식 기록':DEMO?'시안 모드 · 이 브라우저':'내 연습 기록 · 이 브라우저';
-  $('#who').classList.toggle('off',S.sher);
+  $('#who').textContent=DEMO||!DB?'시안 모드 · 이 브라우저':S.sher?'OFFICIAL · 셰르 공식 기록':'보상 → 셰르 공식 기록으로';
+  $('#who').classList.toggle('off',!DEMO&&!!DB);
   $('#games').innerHTML=GAMES.map(g=>`<button class="g" data-g="${g.id}"><span class="n">${g.n}</span><span><b>${esc(g.name)}<span class="tag">${g.kind}</span></b><span>${esc(g.desc)}</span></span></button>`).join('');
 }
 $('#games').onclick=e=>{ const b=e.target.closest('[data-g]'); if(b) play(b.dataset.g,false); };
@@ -396,11 +412,11 @@ async function finish(run,ok,why){
   if(run.over) return; run.over=true; cancelAnimationFrame(run.raf); run.timers.forEach(clearTimeout); run.cleanup.forEach(f=>{ try{f();}catch(e){} });
   ok?SFX.win():SFX.lose();
   let got=null, where=null, err=false;
-  if(ok&&run.reward){ got=Array.from({length:REWARD},()=>CHARS[rnd(CHARS.length)][0]); try{ where=await grant(got); }catch(e){ err=true; } }
+  if(ok&&run.reward){ got=Array.from({length:REWARD},()=>CHARS[rnd(CHARS.length)][0]); try{ where=await grant(got); }catch(e){ err=e&&e.message==='rules'?'rules':true; } }
   const rs=$('#rs'); rs.className='rs '+(ok?'win':'lose');
   const gain=got?`<div class="gain">${got.map(id=>{ const c=CHARS.find(x=>x[0]===id); return `<div class="s" style="--c:${c[2]}"><img src="${symOf(id)}" alt=""><small>${esc(c[1])}</small></div>`; }).join('')}</div>`:'';
   rs.innerHTML=`<div class="k">[ ${ok?'TUNING COMPLETE':'TUNING FAILED'} ]</div><h2>${ok?'CLEAR':'FAILED'}</h2>
-    <p>${ok?(run.reward?(err?'파편을 기록하지 못했어요 — GM에게 알려 주세요':`캐릭터 파편 5개를 얻었습니다 · ${where==='official'?'셰르 공식 기록':'내 연습 기록'}에 반영`):'연습 조정 성공 — 연습에는 파편이 지급되지 않아요'):(esc(why||'조정에 실패했습니다')+(run.reward?' · 파편 없음':''))}</p>
+    <p>${ok?(run.reward?(err?(err==='rules'?'파편을 보내지 못했어요 — Firebase 보안 규칙 업데이트가 필요합니다 (GM에게 알려 주세요)':'파편을 기록하지 못했어요 — GM에게 알려 주세요'):`캐릭터 파편 5개를 얻었습니다 · ${where==='official'?'셰르 공식 기록에 바로 반영':where==='pending'?'셰르 공식 기록으로 전달 — 셰르나 메인 GM이 접속해 있으면 곧바로 합쳐집니다':'이 브라우저의 시안 기록에 반영'}`):'연습 조정 성공 — 연습에는 파편이 지급되지 않아요'):(esc(why||'조정에 실패했습니다')+(run.reward?' · 파편 없음':''))}</p>
     ${gain}${ok?'':'<div class="gone"></div>'}
     <div class="acts">${run.reward?'':`<button class="btn" data-r="again">다시 연습</button>`}<button class="btn" data-r="hub">허브로</button></div>`;
   $('#result').classList.add('on');
@@ -611,7 +627,9 @@ function boot(){
       const [cfg,prof]=await Promise.all([DB.ref('gacha/config').once('value'),DB.ref('users/'+u.uid).once('value')]);
       S.cfg=cfg.val()||{}; const p=prof.val()||{};
       S.sher=!!((p.chars&&p.chars.no10===true)||(S.cfg.sherUid&&S.cfg.sherUid===u.uid));
+      S.writer=S.sher||u.uid===MAIN_GM_UID||p.main===true; S.label=p.label||p.loginId||'';
       if(S.sher) DB.ref('gacha/official').on('value',s=>{ S.official=s.val(); if(!S.run) renderHub(); });
+      else DB.ref('gacha/miniDaily/'+u.uid).on('value',s=>{ S.daily=s.val(); if(!S.run) renderHub(); },()=>{});
     }catch(e){ console.warn(e); }
     S.ready=true; renderHub();
   });
