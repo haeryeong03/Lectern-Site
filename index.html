@@ -869,12 +869,12 @@ html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001s!im
 </div>
 
 <!-- Firebase (불러오지 못하면 자동으로 시안 모드) -->
-<script src="media/media.js?v=c3-1227"></script>
+<script src="media/media.js?v=c3-1227b"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="lc-assets.js?v=c3-1227"></script>
-<script src="lobby-deco.js?v=c3-1227"></script>
+<script src="lc-assets.js?v=c3-1227b"></script>
+<script src="lobby-deco.js?v=c3-1227b"></script>
 <script>
 /* =========================================================
    데이터 — 통합 단계에서 Firebase(Realtime Database)로 교체
@@ -1742,7 +1742,7 @@ const frameEl={};
 function demoViewer(){ const a=me(); return {label:a.label, role:a.role, gm:a.role==='GM', chars:a.main?[a.main]:[]}; }
 function demoViewerQS(){ const v=demoViewer(); return 'role='+v.role+'&u='+encodeURIComponent(v.label)+(v.chars[0]?'&as='+v.chars[0]:''); }
 /* 사이트 업데이트 표시 — 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않음 */
-const LC_BUILD='c3-1227';
+const LC_BUILD='c3-1227b';
 function withBuild(u){ const i=u.indexOf('#'), base=i<0?u:u.slice(0,i), hash=i<0?'':u.slice(i); return base+(base.includes('?')?'&':'?')+'v='+LC_BUILD+hash; }
 function postFrame(id,msg){ const f=frameEl[id]; if(f&&f.contentWindow){ msg.lc=1; try{ f.contentWindow.postMessage(msg,'*'); }catch(e){} } }
 /* ── 모음집 연동: 해금 기록 · 사이트 BGM ── */

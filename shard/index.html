@@ -12,7 +12,7 @@
     if(!t){ try{ t=(JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme); }catch(e){} }
     document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
 </script>
-<script src="../lc-bridge.js?v=c3-1227"></script>
+<script src="../lc-bridge.js?v=c3-1227b"></script>
 <style>
 :root{
   --serif-en:'Cormorant Garamond','Noto Serif KR',serif; --serif-kr:'Noto Serif KR','Cormorant Garamond',serif;
@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:var(--grain);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-#app{height:100%;display:grid;grid-template-rows:auto 1fr;max-width:1280px;margin:0 auto;padding:18px 26px 0}
+#app{height:100%;display:grid;grid-template-rows:auto 1fr;max-width:980px;margin:0 auto;padding:18px 26px 0}
 .hd{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line2)}
 .hd .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--ink3)}
 .hd h1{font-family:var(--serif-en);font-weight:600;font-size:30px;letter-spacing:.12em;line-height:1.05}
@@ -74,7 +74,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;op
 .g .tag{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--ink3);border:1px solid var(--line2);padding:0 5px;margin-left:6px;vertical-align:2px}
 
 /* 게임 무대 */
-.stage{display:none;max-width:760px;margin:0 auto}
+.stage{display:none;max-width:600px;margin:0 auto}
 .stage.on{display:block}
 .st-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .st-h .t{font-family:var(--serif-kr);font-size:20px;font-weight:700}
@@ -86,7 +86,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;op
 .timer i.low{background:var(--red)}
 .st-msg{font-size:13px;color:var(--ink2);min-height:22px;margin-bottom:12px;text-align:center}
 .st-msg b{color:var(--ink)}
-.board{position:relative;border:1px solid var(--line2);background:var(--panel);min-height:380px;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden}
+.board{position:relative;border:1px solid var(--line2);background:var(--panel);min-height:320px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden}
 .board.shake{animation:shk .35s}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -176,7 +176,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;op
 .next-w .wt{width:46px;height:38px;font-size:15px}
 
 /* 8 파편 줍기 */
-.field{position:relative;width:100%;height:400px;overflow:hidden;cursor:none;touch-action:none;border:1px solid var(--line2);background:linear-gradient(180deg,var(--bg2),var(--panel))}
+.field{position:relative;width:100%;height:380px;overflow:hidden;cursor:none;touch-action:none;border:1px solid var(--line2);background:linear-gradient(180deg,var(--bg2),var(--panel))}
 .field .basket{position:absolute;bottom:12px;width:96px;height:26px;margin-left:-48px;border:2px solid var(--brass);border-top:0;border-radius:0 0 18px 18px;background:color-mix(in srgb,var(--brass) 14%,transparent);transition:box-shadow .2s}
 .field .basket.glow{box-shadow:0 0 22px var(--brass2)}
 .fr{position:absolute;width:18px;height:22px;margin-left:-9px;clip-path:polygon(30% 0,100% 20%,80% 100%,0 75%)}
@@ -303,10 +303,10 @@ const SINS=[['분노','#E0353F'],['색욕','#F28A24'],['나태','#D9A912'],['탐
 const GAMES=[
   {id:'memory', n:'1', name:'기억의 회랑', kind:'간단', desc:'카드 짝 8쌍 · 20회 안에 모두 맞추기'},
   {id:'lock',   n:'2', name:'양문 맞추기', kind:'간단', desc:'도는 죄악 문양을 목표대로 멈추기 · 기회 3번'},
-  {id:'coin',   n:'3', name:'연속 동전',   kind:'간단', desc:'앞 · 뒷면을 연속 5번 맞히기 · 3번 틀리면 실패'},
+  {id:'coin',   n:'3', name:'연속 동전',   kind:'간단', desc:'5번 던져 앞 · 뒷면을 3번 맞히기 · 틀려도 맞힌 수는 유지'},
   {id:'timing', n:'4', name:'타이밍 돌파', kind:'간단', desc:'5라운드 중 Good 이상 4번'},
   {id:'order',  n:'5', name:'죄악 순서 기억', kind:'간단', desc:'3 → 4 → 5개 순서를 기억해 누르기'},
-  {id:'dice',   n:'6', name:'한계 주사위', kind:'재미', desc:'2d6 7 이상을 쌓아 4번 이상에서 정산'},
+  {id:'dice',   n:'6', name:'한계 주사위', kind:'재미', desc:'2d6 합 6 이상을 연속 3번 · 6 미만이면 연속이 0으로'},
   {id:'scale',  n:'7', name:'저울 맞추기', kind:'재미', desc:'추 5개로 목표 무게 차이 맞추기'},
   {id:'catch',  n:'8', name:'파편 줍기',   kind:'재미', desc:'황동 파편 20개 중 15개 받기 · 잿빛 3개면 실패'}
 ];
@@ -438,7 +438,7 @@ lock(board,run){
   board.innerHTML=`<div class="row" id="lk-t"><span class="pill">목표</span>${target.map(s=>sinEl(s,'sm')).join('')}</div>
     <div class="row" id="lk-d"></div><button class="choice" id="lk-b">멈추기</button>`;
   const draw=()=>{ $('#lk-d').innerHTML=pos.map((p,i)=>`<div class="disc ${done[i]?'lock':i===cur?'cur':''}">${sinEl(SINS[p])}</div>`).join('');
-    run.msg(`기회 <b>${chances}</b> / 3 · ${cur+1}번째 원판을 <b>${target[cur][0]}</b>에 멈추세요`); };
+    run.msg(cur<3?`기회 <b>${chances}</b> / 3 · ${cur+1}번째 원판을 <b>${target[cur][0]}</b>에 멈추세요`:'<b>세 문양을 모두 맞췄습니다</b>'); };
   const spin=i=>{ const t=setInterval(()=>{ if(done[i]||run.over) return clearInterval(t); pos[i]=(pos[i]+1)%7; draw(); },speed[i]); run.cleanup.push(()=>clearInterval(t)); };
   [0,1,2].forEach(spin); draw();
   const stop=()=>{ if(run.over) return;
@@ -448,23 +448,23 @@ lock(board,run){
   $('#lk-b').onclick=stop;
   const key=e=>{ if(e.code==='Space'||e.key==='Enter'){ e.preventDefault(); stop(); } }; addEventListener('keydown',key); run.cleanup.push(()=>removeEventListener('keydown',key));
 },
-/* 3 연속 동전 — 연속 5회, 3번 틀리면 실패 */
+/* 3 연속 동전 — 5번 던져 3번 맞히기 (틀려도 맞힌 수는 줄지 않음) */
 coin(board,run){
-  let streak=0, miss=0, busy=false;
+  const TOTAL=5, NEED=3; let hit=0, thrown=0, busy=false;
   board.innerHTML=`<div class="streak" id="cn-s"></div><div class="coin" id="cn">?</div><div class="lives" id="cn-l"></div>
     <div class="row"><button class="choice" data-c="H">앞면</button><button class="choice" data-c="T">뒷면</button></div>`;
-  const draw=()=>{ $('#cn-s').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<streak?'on':''}"></i>`).join('');
-    $('#cn-l').innerHTML=Array.from({length:3},(_,i)=>`<i class="${i<3-miss?'':'off'}"></i>`).join('');
-    run.msg(`연속 <b>${streak}</b> / 5 · 남은 실수 <b>${3-miss}</b>`); };
+  const draw=()=>{ $('#cn-s').innerHTML=Array.from({length:NEED},(_,i)=>`<i class="${i<hit?'on':''}"></i>`).join('');
+    $('#cn-l').innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<TOTAL-thrown?'':'off'}"></i>`).join('');
+    run.msg(`맞힘 <b>${hit}</b> / ${NEED} · 남은 던지기 <b>${TOTAL-thrown}</b> / ${TOTAL}`); };
   const tilt=()=>{ const c=$('#cn'); c.classList.toggle('tilt',rnd(2)===1); };
   draw(); tilt();
   board.onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b||busy||run.over) return; busy=true;
     const res=rnd(2)?'H':'T', c=$('#cn'); c.className='coin flip'; c.textContent='';
-    run.after(900,()=>{ c.className='coin'+(res==='T'?' t':''); c.textContent=res==='H'?'앞':'뒤';
-      if(res===b.dataset.c){ streak++; SFX.ok(); } else { streak=0; miss++; SFX.bad(); shake(); }
+    run.after(900,()=>{ c.className='coin'+(res==='T'?' t':''); c.textContent=res==='H'?'앞':'뒤'; thrown++;
+      if(res===b.dataset.c){ hit++; SFX.ok(); } else { SFX.bad(); shake(); }
       draw(); busy=false;
-      if(streak>=5) return run.after(300,()=>run.end(true));
-      if(miss>=3) return run.after(300,()=>finish(run,false,'3번 틀렸습니다'));
+      if(hit>=NEED) return run.after(300,()=>run.end(true));
+      if(TOTAL-thrown < NEED-hit) return run.after(300,()=>finish(run,false,`${TOTAL}번 중 ${NEED}번을 맞히지 못했습니다`));
       run.after(500,tilt); }); };
 },
 /* 4 타이밍 돌파 — 5라운드, Good 이상 4번 */
@@ -515,28 +515,26 @@ order(board,run){
     else armIn(); };
   [...pad.children].forEach(c=>c.classList.add('dim')); show();
 },
-/* 6 한계 주사위 — 7 이상 성공, 실패 시 0, 성공 4 이상에서 정산하면 클리어 */
+/* 6 한계 주사위 — 2d6 합 6 이상이면 성공, 연속 3번 성공하면 클리어 · 6 미만이면 연속이 0으로 */
 dice(board,run){
-  let mult=0, rolls=0, busy=false;
+  const NEED=3, MAXR=12; let mult=0, rolls=0, busy=false;
   const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
   const face=n=>Array.from({length:9},(_,i)=>`<i class="${PIPS[n].includes(i)?'v':''}"></i>`).join('');
   board.innerHTML=`<div class="dice"><div class="die" id="d1">${face(1)}</div><div class="die" id="d2">${face(1)}</div></div>
-    <div class="mult" id="dc-m">×0<small>성공</small></div>
-    <div class="row"><button class="choice" id="dc-r">굴리기</button><button class="choice" id="dc-s" disabled>정산</button></div>`;
-  const draw=()=>{ $('#dc-m').innerHTML=`×${mult}<small>성공</small>`; $('#dc-s').disabled=mult===0||busy;
-    run.msg(`굴린 횟수 <b>${rolls}</b> / 12 · 성공 <b>4번 이상</b>에서 정산하면 클리어 · 7 미만이 나오면 성공이 0으로`); };
+    <div class="mult" id="dc-m">0<small>/ ${NEED} 연속</small></div>
+    <div class="row"><button class="choice" id="dc-r">굴리기</button></div>`;
+  const draw=()=>{ $('#dc-m').innerHTML=`${mult}<small>/ ${NEED} 연속</small>`; $('#dc-r').disabled=busy;
+    run.msg(`굴린 횟수 <b>${rolls}</b> / ${MAXR} · 합 <b>6 이상</b>이면 성공 · <b>연속 ${NEED}번</b>이면 클리어 · 6 미만이면 연속이 0으로`); };
   const sparks=(gold)=>{ const m=$('#dc-m'), r=m.getBoundingClientRect(), b=board.getBoundingClientRect();
     for(let i=0;i<14;i++){ const s=document.createElement('i'); s.className='spark'; s.style.left=(r.left-b.left+r.width/2)+'px'; s.style.top=(r.top-b.top+r.height/2)+'px';
       s.style.background=gold?'#e8c77e':'#7d7f77'; s.style.setProperty('--x',(rnd(160)-80)+'px'); s.style.setProperty('--y',(rnd(120)-(gold?100:20))+'px'); board.appendChild(s); setTimeout(()=>s.remove(),850); } };
-  const settle=(auto)=>{ if(run.over) return; busy=true; draw();
-    if(mult>=4) run.after(300,()=>run.end(true)); else run.after(300,()=>finish(run,false,auto?'굴리기 한도에 닿았습니다 — 성공 4번에 못 미침':'성공 4번 미만에서 정산했습니다')); };
-  run.onTimeout=()=>settle(true);
   $('#dc-r').onclick=()=>{ if(busy||run.over) return; busy=true; rolls++; const a=1+rnd(6), c=1+rnd(6);
-    ['d1','d2'].forEach(id=>{ const d=$('#'+id); d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); }); SFX.tick();
+    ['d1','d2'].forEach(id=>{ const d=$('#'+id); d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); }); SFX.tick(); draw();
     run.after(480,()=>{ $('#d1').innerHTML=face(a); $('#d2').innerHTML=face(c);
-      if(a+c>=7){ mult++; SFX.ok(); sparks(true); } else { mult=0; SFX.bad(); sparks(false); shake(); }
-      busy=false; draw(); if(rolls>=12) settle(true); }); draw(); };
-  $('#dc-s').onclick=()=>{ if(!busy) settle(false); };
+      if(a+c>=6){ mult++; SFX.ok(); sparks(true); } else { mult=0; SFX.bad(); sparks(false); shake(); }
+      busy=false; draw();
+      if(mult>=NEED) return run.after(400,()=>run.end(true));
+      if(rolls>=MAXR) return run.after(400,()=>finish(run,false,`${MAXR}번 안에 연속 ${NEED}번을 채우지 못했습니다`)); }); };
   draw();
 },
 /* 7 저울 맞추기 — 추 5개, 되돌리기 1회 */
