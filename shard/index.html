@@ -12,7 +12,7 @@
     if(!t){ try{ t=(JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme); }catch(e){} }
     document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
 </script>
-<script src="../lc-bridge.js?v=c3-1227c"></script>
+<script src="../lc-bridge.js?v=c3-1227d"></script>
 <style>
 :root{
   --serif-en:'Cormorant Garamond','Noto Serif KR',serif; --serif-kr:'Noto Serif KR','Cormorant Garamond',serif;
@@ -337,6 +337,7 @@ function left(){ return Math.max(0,DAILY-usedToday()); }
 async function spendTry(){   // 시작할 때 1회 차감 (새로 고침으로 다시 뽑지 못하게)
   const day=kstDay();
   if(S.sher){
+    await DB.ref('gacha/official').once('value');   // 공식 기록을 먼저 받아 둠 (안 받으면 첫 시도가 빈 기록으로 보여 취소됨)
     const r=await DB.ref('gacha/official').transaction(cur=>{ if(!cur) return; const m=cur.mini||{}; const n=m.day===day?(m.n|0):0; if(n>=DAILY) return; cur.mini={day,n:n+1}; cur.rev=(cur.rev||0)+1; return cur; });
     if(!r.committed) throw new Error('limit');
     S.official=r.snapshot.val(); return;
@@ -358,6 +359,7 @@ async function grant(list){   // list: ['01','04',…] 5개
     catch(e){ console.warn('miniPending',e); throw new Error('rules'); }
   }
   if(S.writer){
+    await DB.ref('gacha/official').once('value');   // 공식 기록을 먼저 받아 둠
     const r=await DB.ref('gacha/official').transaction(cur=>{ if(!cur) return; cur.shards=cur.shards||{};
       Object.entries(add).forEach(([k,v])=>cur.shards[k]=(Number(cur.shards[k])||0)+v);
       const h=Array.isArray(cur.miniLog)?cur.miniLog:Object.values(cur.miniLog||{}); h.push({t:Date.now(),r:list}); cur.miniLog=h.slice(-30);
@@ -369,6 +371,17 @@ async function grant(list){   // list: ['01','04',…] 5개
   p.shards=p.shards||{}; Object.entries(add).forEach(([k,v])=>p.shards[k]=(Number(p.shards[k])||0)+v); p.rev=(p.rev||0)+1;
   try{ localStorage.setItem(pracKey(),JSON.stringify(p)); }catch(e){}
   return 'practice';
+}
+
+/* ── 저장하지 못한 보상: 이 브라우저에 맡겨 두었다가 다음 접속 때 다시 보냄 ── */
+const unsentKey=()=>'lc_shard_unsent_'+(S.uid||'guest');
+function keepUnsent(list){ try{ const a=JSON.parse(localStorage.getItem(unsentKey())||'[]'); a.push({t:Date.now(),r:list}); localStorage.setItem(unsentKey(),JSON.stringify(a.slice(-10))); }catch(e){} }
+async function retryUnsent(){
+  let a=[]; try{ a=JSON.parse(localStorage.getItem(unsentKey())||'[]'); }catch(e){} if(!a.length) return;
+  const left=[]; let sent=0;
+  for(const x of a){ try{ await grant(x.r); sent+=x.r.length; }catch(e){ left.push(x); } }
+  try{ left.length?localStorage.setItem(unsentKey(),JSON.stringify(left)):localStorage.removeItem(unsentKey()); }catch(e){}
+  if(sent) toast(`지난번에 저장하지 못한 파편 ${sent}개를 셰르 공식 기록으로 보냈습니다`);
 }
 
 /* ── 허브 ── */
@@ -412,7 +425,7 @@ async function finish(run,ok,why){
   if(run.over) return; run.over=true; cancelAnimationFrame(run.raf); run.timers.forEach(clearTimeout); run.cleanup.forEach(f=>{ try{f();}catch(e){} });
   ok?SFX.win():SFX.lose();
   let got=null, where=null, err=false;
-  if(ok&&run.reward){ got=Array.from({length:REWARD},()=>CHARS[rnd(CHARS.length)][0]); try{ where=await grant(got); }catch(e){ err=e&&e.message==='rules'?'rules':true; } }
+  if(ok&&run.reward){ got=Array.from({length:REWARD},()=>CHARS[rnd(CHARS.length)][0]); try{ where=await grant(got); }catch(e){ err=e&&e.message==='rules'?'rules':true; keepUnsent(got); } }
   const rs=$('#rs'); rs.className='rs '+(ok?'win':'lose');
   const gain=got?`<div class="gain">${got.map(id=>{ const c=CHARS.find(x=>x[0]===id); return `<div class="s" style="--c:${c[2]}"><img src="${symOf(id)}" alt=""><small>${esc(c[1])}</small></div>`; }).join('')}</div>`:'';
   rs.innerHTML=`<div class="k">[ ${ok?'TUNING COMPLETE':'TUNING FAILED'} ]</div><h2>${ok?'CLEAR':'FAILED'}</h2>
@@ -628,10 +641,10 @@ function boot(){
       S.cfg=cfg.val()||{}; const p=prof.val()||{};
       S.sher=!!((p.chars&&p.chars.no10===true)||(S.cfg.sherUid&&S.cfg.sherUid===u.uid));
       S.writer=S.sher||u.uid===MAIN_GM_UID||p.main===true; S.label=p.label||p.loginId||'';
-      if(S.sher) DB.ref('gacha/official').on('value',s=>{ S.official=s.val(); if(!S.run) renderHub(); });
-      else DB.ref('gacha/miniDaily/'+u.uid).on('value',s=>{ S.daily=s.val(); if(!S.run) renderHub(); },()=>{});
+      if(S.writer) DB.ref('gacha/official').on('value',s=>{ S.official=s.val(); if(!S.run) renderHub(); },()=>{});
+      if(!S.sher) DB.ref('gacha/miniDaily/'+u.uid).on('value',s=>{ S.daily=s.val(); if(!S.run) renderHub(); },()=>{});
     }catch(e){ console.warn(e); }
-    S.ready=true; renderHub();
+    S.ready=true; renderHub(); retryUnsent();
   });
 }
 boot();
