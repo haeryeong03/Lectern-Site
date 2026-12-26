@@ -646,7 +646,7 @@ const GORDER = ['g1','g2','g3','ego'];
 const BANNER_COLOR = {standard:'#B08D57', season:'#C9A86A', event:'#2E9A62'};
 /* 끈 항목 · 미출시 항목은 어디에도 보이지 않음.
    DB에 '카탈로그 동기화'를 아직 안 눌렀어도 숨겨지도록 catalog.js의 표시와 이름으로도 함께 확인 */
-const UNRELEASED_NAMES = ['케이크 둘','고이는 빗물','괴사된 과사','뒤척임','번아웃','복사본','목도','나비몰기','금타레'];
+const UNRELEASED_NAMES = ['케이크 둘','괴사된 과사','뒤척임','복사본','나비몰기','금타레'];   // CANTO 3: 목도 · 번아웃 · 고이는 빗물 출시
 let _unrelIds=null;
 function unrelIds(){ if(!_unrelIds) _unrelIds=new Set((window.LC_CATALOG||[]).filter(x=>x.unreleased).map(x=>x.id)); return _unrelIds; }
 const hiddenItem = it => !!(it && (it.off || it.unreleased || unrelIds().has(it.id) || (it.grade==='ego' && UNRELEASED_NAMES.includes(String(it.name||'').trim()))));
