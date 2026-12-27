@@ -97,9 +97,11 @@
   const B = () => X.run.pending;
   /* 죄악 재화: 던전 전체에 쌓임 (run.sins). 스킬을 쓰면 이번 턴 몫(tsins)에 모였다가 턴 종료 뒤 지급 (전투 규칙 6-1) */
   const SINS = () => X.run.sins || (X.run.sins = {});
-  function addSin(sin) { const t = T(); if (!t.tsins) t.tsins = {}; t.tsins[sin] = (t.tsins[sin] || 0) + 1 + (t.mgr.x2 || 0); paintSins(); }
+  function addSin(sin) { const t = T(); if (!t.tsins) t.tsins = {}; t.tsins[sin] = (t.tsins[sin] || 0) + 1 + (t.mgr.x2 || 0); t.res = t.res || {}; t.res[sin] = (t.res[sin] || 0) + 1; paintSins(); }
   function paySins() {
     const t = T(), p = t.tsins || {}, S = SINS(), got = [];
+    if (hasG('g_pillow') && (t.res || {}).우울 >= 3) { X.D.SIN_ORDER.forEach((k) => { if (k !== '우울') p[k] = (p[k] || 0) + 1; }); log(`◆ <span class="fxk">기프트</span> 구긴 베개 — 우울 ${t.res.우울}공명 · 나머지 죄악 재화 각 +1`, 'sin'); }
+    t.res = {};
     X.D.SIN_ORDER.forEach((k) => { if (p[k]) { S[k] = (S[k] || 0) + p[k]; got.push(`${k} +${p[k]}`); } });
     t.tsins = {};
     if (got.length) { log(`◆ 죄악 재화 ${got.join(' · ')}`, 'sin'); $$('#bv-sins .sn.pend').forEach((e) => e.classList.add('pay')); }
@@ -304,6 +306,7 @@
       rollOver(a); a.chain = false;
       a.panic = p.sp <= X.R.spMin;
       if (a.panic) log(`<b>${nm(cid)}</b> 패닉 — 이번 턴 행동하지 않습니다.`, 'warn');
+      if (hasG('g_battery') && (ensure(a).k.충전 || 0) >= 5) { a.cur.haste = (a.cur.haste || 0) + 1; log(`◆ <span class="fxk">기프트</span> 충전 베터리 — ${nm(cid)} 충전 ${a.k.충전} · 신속 1`, 'fx'); }
       refill(a); a.speed = Math.max(1, d6() + spSpeed(p.sp) + (a.cur.haste || 0) - (a.cur.bind || 0));
     });
     t.en.forEach((u) => {
@@ -324,6 +327,7 @@
     });
     t.acts.sort((a, b2) => b2.speed - a.speed);
     log(`TURN ${t.turn} · 적 행동 ${t.acts.length}`, 'turn');
+    if (hasG('g_flag')) { const pool = activeAllies().filter((c) => !P(c).dead); if (pool.length) { notes = []; notes.push('<span class="gft">푸른 깃발</span>'); giveKw(EA(pickR(pool)), '호흡', 2, false); flushNotes('기프트', null); } }
     abxTurn();
     X.save();
   }
@@ -388,7 +392,13 @@
     if (sp != null && sp >= 30 && sp < 45) { const i = faces.indexOf(null); if (i >= 0) { faces[i] = 'H'; spFix = 1; } }
     if (sp != null && sp <= -30 && sp > -45) { const i = faces.indexOf(null); if (i >= 0) { faces[i] = 'T'; spFix = -1; } }
     const mgAtk = isAtk ? st.mg.atk || 0 : 0;
-    const bonus = (sp != null && sp >= 45 ? 3 : 0) + (isAtk ? (st.cur.atkUp || 0) - (st.cur.atkDown || 0) + mgAtk : (st.cur.defUp || 0) - (st.cur.defDown || 0));
+    let gb = 0;   // 기프트: 구르는 추 · 츠바이 핸더 · 기록된 서류철
+    if (e.side === 'a' && X && X.run) {
+      if (isAtk && hasG('g_weight') && (st.speed || 0) <= 2) gb += 1;
+      if (!isAtk && hasG('g_zwei')) gb += 1;
+      if (isAtk && hasG('g_dossier') && allWeakKnown()) gb += /세븐\s*협회/.test(idtOf(e.cid).aff || '') ? 2 : 1;
+    }
+    const bonus = gb + (sp != null && sp >= 45 ? 3 : 0) + (isAtk ? (st.cur.atkUp || 0) - (st.cur.atkDown || 0) + mgAtk : (st.cur.defUp || 0) - (st.cur.defDown || 0));
     const res = { faces, bonus, a, b, removed, spFix, sinkLoss: 0 };
     if (!dry) {
       if (a) { k.침잠 = Math.max(0, sink - (trav ? 5 : 3 * a)); res.sinkLoss = Math.floor(sink / 5) <= n ? sink : a * 5; }
@@ -423,14 +433,64 @@
   const clashWin = (cid, slot, a) => { const sk = skillOf(cid, slot); return winRate(distP(sk, allyPlan(cid, sk)), distP(a.sk, actPlan(a))); };
 
   /* ═════════════ 효과 실행 ═════════════ */
-  function giveKw(e, k, n, next) {
+  function giveKw(e, k, n, next, src) {
     if (!eAlive(e) || !n) return;
     ensure(e.o);
+    n = giftKw(src, e, k, n); if (n <= 0) return;
     let label;
     if (NXK[k]) { const kk = NXK[k]; e.o.nx[kk] = (e.o.nx[kk] || 0) + n; label = `${NX[kk].n} ▸${n}`; kwPop(e, label, NX[kk].c); }
     else if (k === '마비' && next) { e.o.nx.para = (e.o.nx.para || 0) + n; label = `마비 ▸${n}`; kwPop(e, label, KW.마비.c); }
     else { e.o.k[k] = Math.min((e.o.k[k] || 0) + n, CAP[k] || 999); label = `${k} +${n}`; kwPop(e, label, (KW[k] || {}).c); }
     notes.push(`${label}→${eName(e)}`);
+    if (src && src.side === 'a' && !same(src, e)) {
+      if (k === '출혈' && hasG('g_aed') && (e.o.k.출혈 || 0) >= 8) { notes.push('<span class="gft">고장난 제세동기</span>'); giveKw(e, '화상', 2, false); }
+      if (k === '침잠' && hasG('g_book') && eSp(src) != null) { eSpAdd(src, 3); kwPop(src, 'SP +3', '#6fc093'); notes.push(`<span class="gft">지식의 책</span> SP +3→${eName(src)}`); }
+    }
+  }
+  /* ═════════════ 에고 기프트 (획득하면 전투에 자동 적용 · 전투 규칙 10) ═════════════ */
+  const hasG = (id) => !!(X && X.run && (X.run.gifts || []).includes(id));
+  function giftKw(src, e, k, n) {
+    if (e.side === 'a') {   // 받는 쪽 (아군)
+      if (k === '출혈' && hasG('g_rose')) { n -= 1; notes.push('<span class="gft">거짓된 하나</span>'); }
+      if (k === '침잠' && hasG('g_umbrella')) { n -= 1; notes.push('<span class="gft">뒤집힌 우산</span>'); }
+    }
+    if (src && src.side === 'a' && !same(src, e)) {      // 주는 쪽 (아군 → 대상)
+      if (k === '진동' && hasG('g_spear')) { n += 1; notes.push('<span class="gft">녹빛 창날</span>'); }
+      if (k === '화상' && hasG('g_gauntlet')) { n += 1; notes.push('<span class="gft">검은 건틀릿</span>'); }
+      if (k === '침잠' && hasG('g_umbrella')) { n += 1; notes.push('<span class="gft">뒤집힌 우산</span>'); }
+    }
+    return n;
+  }
+  function allWeakKnown() {   // 기록된 서류철: 전장의 적 약점을 전부 알아냈는지
+    let any = false;
+    const ok = T().en.filter((u) => !u.dead && !u.gone).every((u) => u.parts.filter((p) => !p.broken && p.hp > 0).every((pt) => {
+      const kn = known(u, pt);
+      const phys = Object.keys(pt.res || {}).filter((t) => pt.res[t] > 1), sins = pt.sin ? Object.keys(pt.sin).filter((t) => pt.sin[t] > 1) : [];
+      if (phys.length || sins.length) any = true;
+      return phys.every((t) => kn[t]) && sins.every((t) => kn['sin:' + t]);
+    }));
+    return any && ok;
+  }
+  function giftUse(e, sk) {   // [사용] 시점 기프트
+    if (e.side !== 'a') return;
+    if (sk.sin === '탐식' && hasG('g_wax') && eSp(e) != null) { eSpAdd(e, 5); kwPop(e, 'SP +5', '#6fc093'); notes.push(`<span class="gft">밀랍 금화</span> SP +5→${eName(e)}`); }
+    if (sk.sin === '나태' && hasG('g_remote')) { notes.push('<span class="gft">부서진 리모콘</span>'); giveKw(e, '보호', 2, false); }
+    if (isDef(sk) && hasG('g_rope')) { notes.push('<span class="gft">생존 밧줄</span>'); heal(e, 3); }
+  }
+  function giftHit(ctx, tgt, rupt0) {   // 주 대상 적중 뒤 기프트
+    const me = ctx.me, sk = ctx.sk; if (me.side !== 'a' || !tgt) return;
+    notes = [];
+    if (eAlive(tgt)) {
+      if (sk.sin === '분노' && hasG('g_snack')) { notes.push('<span class="gft">퀵 스낵</span>'); giveKw(tgt, '화상', 1, false); }
+      if (sk.sin === '우울' && hasG('g_karambit')) { notes.push('<span class="gft">과충전 카람빗</span>'); giveKw(tgt, '파열', 2, false); }
+      if ((tgt.o.k.진동 || 0) >= 7 && hasG('g_contract')) { notes.push('<span class="gft">특수 계약서</span>'); giveKw(tgt, '취약', 1, false); }
+    }
+    if (hasG('g_wrench') && ctx.ops.some((l) => l.some((o) => (o.act === 'consume' && o.k === '충전') || /충전[^/]*소모/.test(o.src || '')))) { notes.push('<span class="gft">점검 랜치</span>'); giveKw(me, '충전', 2, false); }
+    if (hasG('g_parcel') && rupt0 > 0) {
+      const t = T(), pool = activeAllies().map(EA).concat(t.en.filter((u) => !u.dead && !u.gone).flatMap((u) => u.parts.filter((p) => !p.broken && p.hp > 0).map((p) => EE(u, p)))).filter((x) => !same(x, tgt));
+      if (pool.length) { const w = pickR(pool); notes.push(`<span class="gft">택배 박스</span> 파열 ${rupt0} 복제`); giveKw(w, '파열', rupt0, false); }
+    }
+    flushNotes('기프트', me);
   }
   function targetsOf(who, ctx) {
     const me = ctx.me, tg = ctx.tgt;
@@ -469,8 +529,8 @@
   function doOp(op, ctx) {
     const me = ctx.me, tg = ctx.tgt;
     switch (op.act) {
-      case 'kw': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => giveKw(e, op.k, op.n, op.next)); break;
-      case 'kwPer': { const base = ctx.snap ? ctx.snap[op.base] || 0 : me.o.k[op.base] || 0; const n = Math.floor(base / op.div) * op.n; if (n > 0) targetsOf(op.who, ctx).forEach((e) => giveKw(e, op.k, n, op.next)); break; }
+      case 'kw': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => giveKw(e, op.k, op.n, op.next, me)); break;
+      case 'kwPer': { const base = ctx.snap ? ctx.snap[op.base] || 0 : me.o.k[op.base] || 0; const n = Math.floor(base / op.div) * op.n; if (n > 0) targetsOf(op.who, ctx).forEach((e) => giveKw(e, op.k, n, op.next, me)); break; }
       case 'spBy': { const s = op.of === 'target' ? tg : me; const v = s ? s.o.k[op.k] || 0 : 0; if (v && eSp(me) != null) { eSpAdd(me, v); kwPop(me, `SP +${v}`, '#6fc093'); notes.push(`SP +${v}→${eName(me)}`); } break; }
       case 'healBy': { const s = op.of === 'target' ? tg : me; const v = s ? s.o.k[op.k] || 0 : 0; if (v) heal(me, v); break; }
       case 'dmgLost': if (ctx.phase === 'hit') { const mx = me.side === 'a' ? X.maxHp(me.cid) : me.pt.max; ctx.extra += Math.min(op.cap, Math.floor((mx - eHp(me)) / op.div)); } break;
@@ -483,7 +543,7 @@
       case 'sp': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => { if (eSp(e) == null) return; eSpAdd(e, op.n); kwPop(e, `SP ${op.n > 0 ? '+' : ''}${op.n}`, op.n > 0 ? '#6fc093' : '#d65a4a'); notes.push(`SP ${op.n > 0 ? '+' : ''}${op.n}→${eName(e)}`); }); break;
       case 'heal': targetsOf(op.who, Object.assign({}, ctx, { cnt: op.cnt })).forEach((e) => heal(e, op.n)); break;
       case 'wUp': if (ctx.plan) { ctx.plan.wUp = (ctx.plan.wUp || 0) + op.n; notes.push(`가중치 +${op.n}`); } break;
-      case 'kwBy': if (tg && eAlive(tg)) { const v = tg.o.k[op.from] || 0; if (v > 0) giveKw(tg, op.k, v, false); } break;
+      case 'kwBy': if (tg && eAlive(tg)) { const v = tg.o.k[op.from] || 0; if (v > 0) giveKw(tg, op.k, v, false, me); } break;
       case 'pow': if (ctx.plan) { ctx.plan.bonus += op.n; notes.push(`이번 스킬 위력 +${op.n}`); } break;
     }
   }
@@ -517,6 +577,7 @@
     const ctx = { me: e, tgt, sk, plan, ops, snap, extra: 0, res: {}, phase: 'use' };
     notes = [];
     ops.forEach((list, i) => { if (plan.faces[i] === 'X') return; list.forEach((op) => { if (op.trig === 'use' && condOk(op, ctx)) doOp(op, ctx); }); });
+    giftUse(e, sk);
     flushNotes('사용', e);
     return ctx;
   }
@@ -595,7 +656,8 @@
     log(`${src} <b>${eName(e)}</b> −${d}${bits.length ? ` <span class="dim">(${bits.join(' · ')})</span>` : ''}${stagNow ? ' <span class="st">흐트러짐!</span>' : ''}`, o.kind ? 'fx' : '');
     popDmg(eSel(e), d, o.kind || mul.tag, stagNow);
     hit(eFig(e));
-    if (e.side === 'a') { if (P(e.cid).hp <= 0) { allyDie(e.cid); died = true; } }
+    if (e.side === 'a') { if (P(e.cid).hp <= 0) { allyDie(e.cid); died = true; }
+      else if (hasG('g_sheath') && !st.sheath && P(e.cid).hp <= Math.floor(X.maxHp(e.cid) / 2)) { st.sheath = true; const nb = notes; notes = []; heal(e, 10); flushNotes('기프트 · 붉은 끈 검집', e); notes = nb; } }
     else {
       const u = e.u, pt = e.pt;
       if (u.winAt && pt.core && pt.hp <= u.winAt && !u.gone) { u.gone = true; log(`<b>${X.esc(u.name)}</b> 후퇴 — 목표 달성`, 'kill'); banner(`${u.name} · 후퇴`, 'win'); }
@@ -656,12 +718,13 @@
         if (!u.cloud && fs >= 10) { u.cloud = { since: t.turn }; log(`☁ <b>하늘이 어두워지니</b> — 필드의 침잠 ${fs} · <b>비애의 구름</b>이 생겨났습니다.`, 'warn'); banner('비애의 구름', 'down'); }
         else if (u.cloud && fs < 10) { u.cloud = null; log(`☁ 필드의 침잠이 ${fs}(으)로 줄어 <b>비애의 구름</b>이 걷혔습니다.`, 'fx'); }
         if (u.cloud && (t.turn - u.cloud.since) % 2 === 0) {
-          log(`☂ <b>비가 내릴 모양이구나</b> — 전원 의지 · 육체 판정`, 'warn');
+          log(`☂ <b>비가 내릴 모양이구나</b> — 전원 의지 또는 육체 판정 (실패 시 침잠 2)`, 'warn');
           notes = [];
           activeAllies().forEach((cid) => {
-            const rs = [contest(cid, '의지'), contest(cid, '육체')], fails = rs.filter((r) => !r.ok).length;
-            log(`└ ${nm(cid)} · ${rs.map(chkTxt).join(' · ')}`, fails ? 'warn' : 'dim');
-            if (fails) giveKw(EA(cid), '침잠', 2 * fails, false);
+            const dw = chkDie(cid, '의지'), db = chkDie(cid, '육체'), kind = (db && (!dw || db.d > dw.d)) ? '육체' : '의지';   // 둘 중 주사위가 큰 쪽 하나만 굴림
+            const r = contest(cid, kind);
+            log(`└ ${nm(cid)} · ${chkTxt(r)}`, r.ok ? 'dim' : 'warn');
+            if (!r.ok) giveKw(EA(cid), '침잠', 2, false);
           });
           flushNotes('비', null);
         }
@@ -744,9 +807,10 @@
   }
   /* 적중 처리: 코인 효과 → 피해 → 가중치 */
   function strike(ctx, r, tgt, src, o = {}) {
+    const rupt0 = tgt.o.k.파열 || 0;
     const hp0 = hitPhase(ctx, r, tgt, true);
     const res = hurt(tgt, r.v, o.mul || mulOf(tgt, ctx.sk), src, { extra: hp0.extra, rupt: hp0.rupt, minus: o.minus || 0 });
-    flushNotes('적중', ctx.me); abxHit(ctx.me, tgt, res.d);
+    flushNotes('적중', ctx.me); abxHit(ctx.me, tgt, res.d); giftHit(ctx, tgt, rupt0);
     const w = (Number(ctx.sk.weight) || 1) + ((ctx.plan && ctx.plan.wUp) || 0);
     if (w > 1 && !o.noWeight) {
       const list = ctx.me.side === 'a' ? nearEnemies(tgt.u.uid, w).map(({ u, pt }) => EE(u, pt)) : nearAllies(tgt.cid, w).map(EA);
@@ -1261,7 +1325,7 @@
       <p><b>③ 키워드</b> — 출혈(합마다 피해) · 화상(턴 종료 피해) · 파열(피격 시 추가 피해) · 진동(폭발 시 흐트러짐 앞당김) · 침잠(뒷면 고정 + SP 감소) · 호흡(앞면 고정) · 충전 · 마비(코인 소멸). 명판 아래 칩으로 보여요. <b>▸</b>가 붙은 칩은 다음 턴에 적용돼요.</p>
       <p><b>④ SP 효과</b> — +15 신속 1 · +30 코인 1개 앞면 고정 · +45 위력 +3 / −15 속박 1 · −30 코인 1개 뒷면 고정 · −45 패닉. 명판 SP 옆에 표시되고 승률 계산에도 들어가요.</p>
       <p><b>⑤ 화살표</b> — <span style="color:#d65a4a">빨강</span> = 적의 공격 · <span style="color:#d8b25a">금색</span> = 합 · <span style="color:#5ab4d8">파랑</span> = 내 일방 공격. 전투 개시(Enter)를 누르면 위쪽 <b>ORDER</b> 순서대로 진행돼요.</p>
-      <p class="dim small">공명 · 에고 기프트는 2-3 단계, 적 고유 기믹은 2-4 단계에서 적용됩니다. 정보창에 '미적용'으로 표시된 효과도 그때 함께 들어가요.</p></div>`,
+      <p class="dim small">에고 기프트는 획득하면 전투에 자동으로 적용됩니다 (로그에 '기프트'로 표시). 정보창에 '미적용'으로 표시된 효과는 아직 자동 처리되지 않는 문구예요.</p></div>`,
       buttons: [{ label: '알겠어요', value: true, cls: 'primary' }] });
   }
 

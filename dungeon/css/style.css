@@ -1461,3 +1461,5 @@ html[data-theme="dark"] .map-wrap { background-blend-mode: normal; }
 .abx-cloud .mono { font-size: 10px; letter-spacing: .08em; }
 .abx-cloud.on { color: #cfe6f5; border-color: #5b86e0; background: linear-gradient(180deg, rgba(40,58,92,.9), rgba(18,24,36,.9)); box-shadow: 0 0 22px rgba(91,134,224,.35); animation: abxCloud 3.2s ease-in-out infinite; }
 @keyframes abxCloud { 50% { box-shadow: 0 0 30px rgba(91,134,224,.55); } }
+.gft { color: #e2c27a; font-weight: 600; }
+.gft::before { content: '◆ '; font-size: .8em; opacity: .8; }
