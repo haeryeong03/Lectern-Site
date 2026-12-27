@@ -76,7 +76,8 @@
   const egosOf = (cid) => D.EGOS.filter((e) => e.char === cid);
   const ownedEgos = (cid) => egosOf(cid).filter((e) => e.base || (SHER.ready ? SHER.egos.has(e.id) : S.own === 'all'));
   (function linkSher() {
-    const norm = (x) => String(x || '').replace(/[\s()（）「」]/g, '');
+    // 이름 비교: 괄호 · 낫표 안의 한자 표기(예: 응혈흔(凝血痕), 태아몽 「胎児夢」)와 띄어쓰기는 빼고 비교
+    const norm = (x) => String(x || '').replace(/\([^)]*\)|（[^）]*）|「[^」]*」/g, '').replace(/[\s()（）「」]/g, '');
     const cat = window.LC_CATALOG || [];
     const apply = (owned) => {
       const has = new Set(Object.keys(owned || {}));
