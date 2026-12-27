@@ -232,7 +232,7 @@
         sp: e.kind === '뒤틀림' ? 0 : null, hasSp: e.kind === '뒤틀림', dead: false, gone: false, winAt: null, passives: e.passives, panic: false,
         parts: e.parts.filter((p) => !p.summoned).map((p) => ensure({
           pid: p.id, name: p.monitor ? '모니터 ' + p.monitor : p.name, core: p.core, breakable: p.breakable, hp: p.hp, max: p.hp, thr: p.stagger.slice(),
-          stUntil: -1, broken: false, def: Number(p.def) || 0, slots: p.slots, speed: p.speed, res: p.res, sin: p.sin,
+          stUntil: -1, broken: false, def: Number(p.def) || 0, slots: p.slots, speed: p.speed, res: p.res, sin: p.sin, halfWhile: p.halfWhile || null, standOnBreak: p.standOnBreak || null,
           skills: p.skills.filter((k) => k.slot !== 'ex').map((k) => Object.assign({}, k))
         }))
       });
@@ -571,6 +571,7 @@
     d = Math.max(0, d);
     if (stag) d *= 2;
     if (e.side === 'e' && e.pt.def) { d -= e.pt.def; bits.push(`방어도 −${e.pt.def}`); }
+    if (e.side === 'e' && e.pt.halfWhile) { const g = e.u.parts.find((q) => q.pid === e.pt.halfWhile); if (g && !g.broken && g.hp > 0 && d > 0) { d = Math.floor(d / 2); bits.push(`${X.esc(g.name)} 반감`); } }
     d = Math.max(0, Math.floor(d));
     if (o.kw !== false && k.파열 > 0 && (o.rupt == null || o.rupt > 0)) k.파열--;
     let stagNow = false, died = false;
@@ -588,10 +589,21 @@
       else if (pt.hp <= 0) {
         died = true;
         if (pt.core) { u.dead = true; log(`<b>${X.esc(u.name)}</b> 쓰러짐`, 'kill'); banner(`${u.name} · DOWN`, 'down'); }
-        else { pt.broken = true; log(`<b>${X.esc(u.name)}·${X.esc(pt.name)}</b> ${pt.breakable ? '파괴' : '무력화'}`, 'kill'); }
+        else { pt.broken = true; log(`<b>${X.esc(u.name)}·${X.esc(pt.name)}</b> ${pt.breakable ? '파괴' : '무력화'}`, 'kill'); if (pt.standOnBreak) standUp(u, pt); }
       }
     }
     return { d, stagNow, died };
+  }
+  /* 부위가 파괴되면 다른 부위로 바뀌는 환상체 (일어나지 않는 남자: 소파 파괴 → 몸 대신 '일어난 남자') */
+  function standUp(u, pt) {
+    const e = enemyFor(u.name) || (window.MD_ENEMIES || []).find((x) => 'abno:' + x.id === u.ref); if (!e) return;
+    const p = e.parts.find((q) => q.id === pt.standOnBreak); if (!p || u.parts.some((q) => q.pid === p.id)) return;
+    u.parts.forEach((q) => { if (q.core && !q.broken) { q.broken = true; q.hp = 0; q.core = false; q.stoodUp = true; } });
+    u.parts.push(ensure({ pid: p.id, name: p.name, core: true, breakable: p.breakable, hp: p.hp, max: p.hp, thr: p.stagger.slice(), stUntil: -1, broken: false,
+      def: Number(p.def) || 0, slots: p.slots, speed: p.speed, res: p.res, sin: p.sin, skills: p.skills.filter((k) => k.slot !== 'ex').map((k) => Object.assign({}, k)) }));
+    if (e.imgs && e.imgs[p.id]) u.img = e.imgs[p.id];
+    log(`<b>${X.esc(u.name)}</b> — 소파가 부서지자, 남자가 마침내 몸을 일으킵니다. <b>${X.esc(p.name)}</b> 등장`, 'warn');
+    banner(`${p.name}`, 'down');
   }
   function allyDie(cid) {
     const p = P(cid); if (p.dead) return; p.dead = true; p.hp = 0;
@@ -768,7 +780,7 @@
         ${u.dead || u.gone ? `<span class="fg-ko mono">${u.gone ? 'RETREAT' : 'DEFEATED'}</span>` : ''}
       </div>`;
     }).join('');
-    const parts = isMulti ? `<div class="bv-parts">${alive[0].parts.map((pt) => `<div class="pp-wrap"><div class="pp-dice">${diceRow(alive[0], pt)}</div>${partPlate(alive[0], pt, false)}</div>`).join('')}</div>` : '';
+    const parts = isMulti ? `<div class="bv-parts">${alive[0].parts.filter((pt) => !pt.stoodUp).map((pt) => `<div class="pp-wrap"><div class="pp-dice">${diceRow(alive[0], pt)}</div>${partPlate(alive[0], pt, false)}</div>`).join('')}</div>` : '';
     el.innerHTML = allies + foes + parts;
   }
   function diceRow(u, pt) {
@@ -1016,7 +1028,7 @@
   function showInspect(uid) {
     const u = uid && unit(uid); if (!u) return;
     intel(`<div class="in-h"><span class="mono">${X.esc(u.title || '')}</span><b class="serif">${X.esc(u.name)}</b>${u.hasSp ? `<span class="mono">SP ${u.sp}${band(u.sp) ? ' · ' + band(u.sp).t : ''}</span>` : ''}</div>
-      ${u.parts.map((pt) => { const kn = known(u, pt); return `<div class="in-p"><div class="in-pn">${X.esc(pt.name)} <span class="mono">${Math.max(0, pt.hp)}/${pt.max} · 슬롯 ${pt.slots}${pt.def ? ' · 방어도 ' + pt.def : ''}</span></div>
+      ${u.parts.filter((pt) => !pt.stoodUp).map((pt) => { const kn = known(u, pt); return `<div class="in-p"><div class="in-pn">${X.esc(pt.name)} <span class="mono">${Math.max(0, pt.hp)}/${pt.max} · 슬롯 ${pt.slots}${pt.def ? ' · 방어도 ' + pt.def : ''}</span></div>
         <div class="in-r">${['참격', '관통', '타격'].map((k) => `<span class="${kn[k] ? (pt.res[k] >= 2 ? 'w' : pt.res[k] <= 0.5 ? 's' : '') : 'q'}">${k} ${kn[k] ? '×' + pt.res[k] : '?'}</span>`).join('')}</div>
         ${pt.sin ? `<div class="in-r sin">${X.D.SIN_ORDER.map((s) => `<span class="${kn['sin:' + s] ? (pt.sin[s] >= 2 ? 'w' : pt.sin[s] <= 0.5 ? 's' : '') : 'q'}" style="--sc:var(--sin-${s})">${s} ${kn['sin:' + s] ? '×' + pt.sin[s] : '?'}</span>`).join('')}</div>` : ''}${kwChips(pt)}</div>`; }).join('')}
       ${u.passives ? `<div class="in-ps">${u.passives.map((p) => `<p><b>${X.esc(p.name)}</b> ${X.esc(p.fx)}</p>`).join('')}</div>` : ''}
