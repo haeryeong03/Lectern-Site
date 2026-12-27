@@ -1447,3 +1447,17 @@ html[data-theme="dark"] .map-wrap { background-blend-mode: normal; }
 @keyframes egTxt { 0% { opacity: 0; transform: translateX(60px); letter-spacing: .6em; filter: blur(4px); } 30% { opacity: 1; transform: none; filter: none; } 100% { opacity: 1; transform: translateX(-8px); } }
 .eg-flash { position: absolute; inset: 0; background: radial-gradient(circle at 32% 50%, #fff, color-mix(in srgb, var(--sc) 60%, transparent) 30%, transparent 60%); opacity: 0; mix-blend-mode: screen; animation: egFlash var(--T) ease-out forwards; }
 @keyframes egFlash { 0%, 28% { opacity: 0; } 34% { opacity: .9; } 50% { opacity: 0; } 100% { opacity: 0; } }
+
+/* ── 환상체 전용 (설득 판정 · 비애의 구름) ── */
+.bv-abx { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); z-index: 31; display: flex; gap: 10px; align-items: stretch; pointer-events: none; }
+.bv-abx > * { pointer-events: auto; }
+.abx-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 18px; color: var(--st-ink); background: linear-gradient(180deg, rgba(40,34,22,.92), rgba(20,18,14,.92)); border: 1px solid #c9a45c; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 18px rgba(201,164,92,.22); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); transition: filter .2s, transform .15s; }
+.abx-btn span { font-size: 9px; letter-spacing: .28em; color: #c9a45c; }
+.abx-btn b { font-size: 14px; letter-spacing: .06em; }
+.abx-btn i { font-style: normal; font-size: 10.5px; color: var(--st-dim); }
+.abx-btn:not(:disabled):hover { filter: brightness(1.18); transform: translateY(-1px); }
+.abx-btn:disabled { opacity: .5; border-color: var(--st-line); box-shadow: none; }
+.abx-cloud { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 14px; border: 1px solid var(--st-line); background: rgba(16,20,24,.85); color: var(--st-dim); font-size: 12px; }
+.abx-cloud .mono { font-size: 10px; letter-spacing: .08em; }
+.abx-cloud.on { color: #cfe6f5; border-color: #5b86e0; background: linear-gradient(180deg, rgba(40,58,92,.9), rgba(18,24,36,.9)); box-shadow: 0 0 22px rgba(91,134,224,.35); animation: abxCloud 3.2s ease-in-out infinite; }
+@keyframes abxCloud { 50% { box-shadow: 0 0 30px rgba(91,134,224,.55); } }

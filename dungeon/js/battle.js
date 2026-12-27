@@ -113,7 +113,7 @@
 
   /* ═════════════ 효과 해석기 ═════════════ */
   const TRIG = [['앞면적중', 'head'], ['뒷면적중', 'tail'], ['적중', 'hit'], ['사용', 'use'], ['공격종료', 'end'], ['턴종료', 'turnEnd'], ['적처치', 'kill'], ['회피성공', 'evade'], ['합승리', 'clashWin']];
-  const KRE = /(공격\s*위력\s*증가|공격\s*위력\s*감소|수비\s*위력\s*증가|수비\s*위력\s*감소|위력\s*증가|위력\s*감소|방어\s*감소|방어\s*증가|호흡|침잠|출혈|화상|진동|파열|충전|신속|속박|마비|보호막|방어막|보호|취약|위력)\s*(\d+)(?!\s*당)(\s*(?:증가|감소))?/g;
+  const KRE = /(공격\s*위력\s*증가|공격\s*위력\s*감소|수비\s*위력\s*증가|수비\s*위력\s*감소|위력\s*증가|위력\s*감소|방어\s*감소|방어\s*증가|호흡|침잠|출혈|화상|진동|파열|충전|신속|속박|마비|보호막|방어막|보호|취약|위력)\s*\+?\s*(\d+)(?!\s*당)(\s*(?:증가|감소))?/g;
   function normK(k, tail) {
     k = k.replace(/\s/g, '');
     if (k === '공격위력증가' || k === '위력증가') return '위력증가';
@@ -138,15 +138,17 @@
     const src = s; let cond = null, m;
     if (!trig || trig === 'x') return [{ trig: 'x', act: 'text', src }];
     const next = /다음\s*턴/.test(s);
-    if ((m = s.match(/전\s*턴과\s*(같은|다른)\s*대상/))) cond = { type: 'prevTgt', same: m[1] === '같은' };   // 키클롭스: 전 턴 대상 비교
+    if (/「비애의\s*구름」/.test(s) && /존재할\s*경우/.test(s)) cond = { type: 'cloud' };   // 빗속의 나그네
+    else if ((m = s.match(/(대상|상대)(?:에게|의)\s*(침잠|호흡|출혈|화상|진동|파열)\s*(?:이|가)\s*있을\s*경우/))) cond = { type: 'kwHas', k: m[2] };
+    else if ((m = s.match(/전\s*턴과\s*(같은|다른)\s*대상/))) cond = { type: 'prevTgt', same: m[1] === '같은' };   // 키클롭스: 전 턴 대상 비교
     else if (/흐트러지거나|흐트러짐\s*상태가\s*되거나/.test(s)) cond = { type: 'stagKill' };
     else if ((m = s.match(/(대상의|자신의|본인의|상대의)?\s*(침잠|호흡|출혈|화상|진동|파열|충전)\s*(?:수치)?\s*(?:이|가)?\s*(\d+)\s*(이상|이하)/))) cond = { type: 'kw', of: m[1] ? (/대상|상대/.test(m[1]) ? 'target' : 'self') : null, k: m[2], n: +m[3], op: m[4] === '이상' ? 'gte' : 'lte' };
     else if ((m = s.match(/자신의\s*(?:정신력|SP)이?가?\s*(-?\d+)\s*(이하|이상)/))) cond = { type: 'spSelf', n: +m[1], op: m[2] === '이상' ? 'gte' : 'lte' };   // 주제 목도한 자
     else if (/(정신력|SP)이?가?\s*0\s*이하/.test(s)) cond = { type: 'spLe0' };
     if (/(\d+\s*회\s*발동|강제\s*발동|재사용|재장전|버림|전이|복제|대상만|경보|코인을\s*하나|단계|절반\s*소모|만큼\s*금화|독\s*부여|금화)/.test(s)) return [{ trig, act: 'text', src }];
-    if (!cond && /(경우|이면|일\s*시|했다면|있을|두명당)/.test(s)) return [{ trig, act: 'text', src }];
+    if (!cond && !/모두\s*없앤/.test(s) && /(경우|이면|일\s*시|했다면|있을|두명당)/.test(s)) return [{ trig, act: 'text', src }];
     let body = s;
-    if (cond && cond.type !== 'stagKill') { const i = body.search(/(경우|이면|일\s*시|인\s*대상에게)/); if (i >= 0) body = body.slice(i).replace(/^(경우|이면|일\s*시|인\s*대상에게)\s*,?/, ''); }
+    if (cond && cond.type !== 'stagKill') { const i = body.search(/(경우|이라면|이면|일\s*시|인\s*대상에게)/); if (i >= 0) body = body.slice(i).replace(/^(경우|이라면|이면|일\s*시|인\s*대상에게)\s*,?/, ''); }
     if (cond && cond.type === 'stagKill') body = body.replace(/^.*?(사망하면|사망 시|되면)\s*,?/, '');
     const ops = [];
     const cntM = body.match(/(\d+)\s*명/); const cnt = cntM ? +cntM[1] : 1;
@@ -159,18 +161,19 @@
       body = body.replace(m[0], '');
     }
     if ((m = body.match(/잃은\s*(?:HP|체력)\s*÷\s*(\d+)\s*(?:만큼\s*)?추가\s*(?:피해|데미지)\s*\(?\s*최대\s*(\d+)/))) { ops.push({ act: 'dmgLost', div: +m[1], cap: +m[2] }); body = body.replace(m[0], ''); }
-    if ((m = body.match(/가중치\s*(\d+)\s*증가/))) { ops.push({ act: 'wUp', n: +m[1] }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/가중치\s*(\d+)\s*증가/) || body.match(/가중치\s*\+\s*(\d+)/))) { ops.push({ act: 'wUp', n: +m[1] }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/(?:자신|본인)의\s*(침잠|출혈|파열|화상|진동|호흡)[을를]?\s*모두\s*없앤\s*후\s*,?\s*없앤\s*수\s*만큼\s*추가\s*(?:데미지|피해)/))) { ops.push({ act: 'dmgSelfAll', k: m[1] }); body = body.replace(m[0], ''); }
     if ((m = body.match(/(대상의|상대의)\s*(침잠|출혈|파열|화상|진동)\s*(?:수치)?\s*만큼\s*(침잠|출혈|파열|화상|진동)\s*부여/))) { ops.push({ act: 'kwBy', from: m[2], k: m[3] }); body = body.replace(m[0], ''); }
     if (/진동\s*폭발/.test(body)) ops.push({ act: 'burst' });
     if (/침잠.*전부\s*출혈로\s*전환/.test(body)) ops.push({ act: 'convert' });
     if ((m = body.match(/(충전|화상|금화)[을를]\s*전부\s*소모/))) ops.push({ act: 'consume', k: m[1] });
     if ((m = body.match(/(?:추가\s*(?:데미지|피해)|피해량)\s*\+?\s*(\d+)/))) ops.push({ act: 'dmg', n: +m[1] });
-    else if ((m = body.match(/(침잠|파열|출혈|화상|진동|호흡)\s*(?:수치)?\s*만큼\s*(?:추가\s*)?(?:데미지|피해)/))) ops.push({ act: 'dmgBy', k: m[1], of: m[1] === '호흡' ? 'self' : 'target' });
+    else if ((m = body.match(/(침잠|파열|출혈|화상|진동|호흡)\s*(?:수치)?\s*만큼\s*(?:추가\s*)?(?:데미지|피해)/))) ops.push({ act: 'dmgBy', k: m[1], of: m[1] === '호흡' || /(본인|자신)의\s*(침잠|파열|출혈|화상|진동)/.test(body) ? 'self' : 'target' });
     if ((m = body.match(/기본\s*위력\s*(\d+)\s*증가/))) ops.push({ act: 'dmg', n: +m[1] });
     if ((m = body.match(/(?:SP|정신력)\s*(\d+)\s*(감소|회복|상승|증가)/))) ops.push({ act: 'sp', n: (m[2] === '감소' ? -1 : 1) * m[1], who: /대상의|상대의/.test(body) ? 'target' : whoOf(body.replace(/부여/, '')) });
     if ((m = body.match(/(?:HP|체력)\s*(\d+)\s*회복/))) ops.push({ act: 'heal', n: +m[1], who: /아군/.test(body) ? whoOf(body) : 'self' });
     let scan = body.replace(/기본\s*위력\s*\d+\s*증가/g, '').replace(/(?:SP|정신력|HP|체력)\s*\d+\s*(감소|회복|상승|증가)/g, '').replace(/(?:추가\s*(?:데미지|피해)|피해량)\s*\+?\s*\d+/g, '');
-    const who = whoOf(body);
+    const who = /「몸」에/.test(body) ? 'partBody' : whoOf(body);
     KRE.lastIndex = 0;
     while ((m = KRE.exec(scan))) {
       const k = normK(m[1], m[3]);
@@ -178,16 +181,20 @@
       else ops.push({ act: 'kw', k, n: +m[2], who, next });
     }
     if (!ops.length) return [{ trig, act: 'text', src }];
+    if (cond && cond.type === 'kw' && !cond.of && trig === 'use' && !/대상|상대/.test(src) && ops.every((o) => o.act === 'pow')) cond.of = 'self';   // '[사용시] 침잠이 6 이상일 시 위력 +1' → 자기 침잠
     return ops.map((o) => Object.assign(o, { trig, cond, src, cnt }));
   }
   function parseFx(str) {
     if (!str) return [];
     const out = []; let trig = null;
+    str = String(str).replace(/\[(비애의\s*구름|몸|우산|소파)\]/g, '「$1」');   // [비애의 구름] · [몸] 같은 이름표는 발동 조건이 아님
     String(str).split(/(\[[^\]]+\])/).forEach((p) => {
       if (!p || !p.trim()) return;
       const b = p.match(/^\[([^\]]+)\]$/);
       if (b) { const key = b[1].replace(/\s/g, ''); const t = TRIG.find(([k]) => key.startsWith(k)); trig = t ? t[1] : 'x'; return; }
-      p.split('/').forEach((seg) => { seg = seg.trim().replace(/^[,.\s]+|[,.\s]+$/g, ''); if (seg) out.push(...parseSeg(trig, seg)); });
+      p.split('/').forEach((seg) => { seg = seg.trim().replace(/^[,.\s]+|[,.\s]+$/g, ''); if (!seg) return;
+        const parts = /부여/.test(seg) && /얻음/.test(seg) && !/(경우|이면|라면|일\s*시)/.test(seg) ? seg.split(/\s*,\s*/) : [seg];   // '침잠 2 부여, 침잠 2 얻음'
+        parts.forEach((q) => { if (q) out.push(...parseSeg(trig, q)); }); });
     });
     return out;
   }
@@ -228,7 +235,7 @@
     } else {
       const e = enemyFor(b.name);
       en.push({
-        uid: 'e0', ref: 'abno:' + e.id, kind: e.kind === '뒤틀림' ? 'dist' : 'abno', name: e.name, title: e.kind + ' · ' + e.risk, img: e.img, censor: !!e.censor,
+        uid: 'e0', ref: 'abno:' + e.id, abx: e.abx || null, kind: e.kind === '뒤틀림' ? 'dist' : 'abno', name: e.name, title: e.kind + ' · ' + e.risk, img: e.img, censor: !!e.censor,
         sp: e.kind === '뒤틀림' ? 0 : null, hasSp: e.kind === '뒤틀림', dead: false, gone: false, winAt: null, passives: e.passives, panic: false,
         parts: e.parts.filter((p) => !p.summoned).map((p) => ensure({
           pid: p.id, name: p.monitor ? '모니터 ' + p.monitor : p.name, core: p.core, breakable: p.breakable, hp: p.hp, max: p.hp, thr: p.stagger.slice(),
@@ -317,6 +324,7 @@
     });
     t.acts.sort((a, b2) => b2.speed - a.speed);
     log(`TURN ${t.turn} · 적 행동 ${t.acts.length}`, 'turn');
+    abxTurn();
     X.save();
   }
   function enemyDraw(u, pt) {
@@ -371,7 +379,8 @@
   function prep(sk, e, isAtk, dry) {
     const st = ensure(e.o), k = st.k, n = sk.coins | 0, faces = Array(n).fill(null);
     const sp = eSp(e), sink = k.침잠 || 0, br = k.호흡 || 0;
-    const a = sink >= 5 ? Math.min(Math.floor(sink / 5), n) : 0, b = br >= 5 ? Math.min(Math.floor(br / 5), n) : 0, both = Math.min(a, b);
+    const trav = e.side === 'e' && e.u && e.u.abx === 'traveler';   // 나그네는 비를 털어낸다: 침잠 8부터 발동 · 발동 시 5 소모
+    const a = sink >= (trav ? 8 : 5) ? Math.min(Math.floor(sink / 5), n) : 0, b = br >= 5 ? Math.min(Math.floor(br / 5), n) : 0, both = Math.min(a, b);
     for (let i = 0; i < n; i++) faces[i] = i < both ? null : i < a ? 'T' : i < b ? 'H' : null;
     let para = k.마비 || 0, removed = 0;
     for (let i = 0; i < n && para > 0; i++) { if (faces[i] === 'T' && i < a) continue; faces[i] = 'X'; para--; removed++; }
@@ -382,7 +391,7 @@
     const bonus = (sp != null && sp >= 45 ? 3 : 0) + (isAtk ? (st.cur.atkUp || 0) - (st.cur.atkDown || 0) + mgAtk : (st.cur.defUp || 0) - (st.cur.defDown || 0));
     const res = { faces, bonus, a, b, removed, spFix, sinkLoss: 0 };
     if (!dry) {
-      if (a) { k.침잠 = Math.max(0, sink - 3 * a); res.sinkLoss = Math.floor(sink / 5) <= n ? sink : a * 5; }
+      if (a) { k.침잠 = Math.max(0, sink - (trav ? 5 : 3 * a)); res.sinkLoss = Math.floor(sink / 5) <= n ? sink : a * 5; }
       if (b) k.호흡 = Math.max(0, br - 3 * b);
       if (removed) k.마비 = para;
     }
@@ -427,6 +436,7 @@
     const me = ctx.me, tg = ctx.tgt;
     if (who === 'target') return tg ? [tg] : [];
     if (who === 'self') return [me];
+    if (who === 'partBody') { if (me.side !== 'e') return [me]; const b = me.u.parts.find((q) => q.core && !q.broken && q.hp > 0); return b ? [EE(me.u, b)] : []; }
     const tm = team(me); if (!tm.length) return [me];
     const n = Math.max(1, ctx.cnt || 1);
     const pickBy = (f, max) => shuffle(tm).map((x) => [x, f(x)]).sort((a, b) => (max ? b[1] - a[1] : a[1] - b[1])).slice(0, n).map((x) => x[0]);
@@ -445,6 +455,8 @@
       if (!pv || pv.turn !== T().turn - 1 || !now) return false;
       return c.same ? pv.key === now : pv.key !== now;
     }
+    if (c.type === 'cloud') { const u = ctx.me.side === 'e' ? ctx.me.u : null; return !!(u && u.cloud); }
+    if (c.type === 'kwHas') return !!(ctx.tgt && (ctx.tgt.o.k[c.k] || 0) > 0);
     if (c.type === 'spSelf') { const sp = eSp(ctx.me); return sp != null && (c.op === 'gte' ? sp >= c.n : sp <= c.n); }
     if (c.type === 'spLe0') { const sp = ctx.tgt && eSp(ctx.tgt); return sp != null && sp <= 0; }
     if (c.type === 'kw') {
@@ -464,6 +476,7 @@
       case 'dmgLost': if (ctx.phase === 'hit') { const mx = me.side === 'a' ? X.maxHp(me.cid) : me.pt.max; ctx.extra += Math.min(op.cap, Math.floor((mx - eHp(me)) / op.div)); } break;
       case 'burst': if (tg && eAlive(tg)) burst(tg); break;
       case 'dmg': if (ctx.phase === 'hit') ctx.extra += op.n; break;
+      case 'dmgSelfAll': if (ctx.phase === 'hit') { const v = me.o.k[op.k] || 0; if (v > 0) { ctx.extra += v; me.o.k[op.k] = 0; notes.push(`${op.k} ${v} 없앰 → 추가 ${v}`); } } break;
       case 'dmgBy': if (ctx.phase === 'hit') { const s = op.of === 'self' ? me : tg; if (s) ctx.extra += s.o.k[op.k] || 0; } break;
       case 'convert': if (tg) { const k = tg.o.k; if (k.침잠) { k.출혈 = (k.출혈 || 0) + k.침잠; kwPop(tg, `침잠→출혈 ${k.침잠}`, KW.출혈.c); notes.push(`침잠 ${k.침잠}→출혈 (${eName(tg)})`); k.침잠 = 0; } } break;
       case 'consume': if (me.o.k[op.k]) { notes.push(`${op.k} ${me.o.k[op.k]} 소모`); me.o.k[op.k] = 0; } break;
@@ -605,6 +618,97 @@
     log(`<b>${X.esc(u.name)}</b> — 소파가 부서지자, 남자가 마침내 몸을 일으킵니다. <b>${X.esc(p.name)}</b> 등장`, 'warn');
     banner(`${p.name}`, 'down');
   }
+  /* ═════════════ 환상체 전용 처리 (abx) ═════════════ *
+   * 판정(기능치) ↔ 죄악: 육체 = 분노·우울 / 기술 = 탐식·오만 / 설득 = 색욕·허무 / 의지 = 나태·질투
+   * 아군 2d6 + 슬롯 주사위(그 죄악 스킬 중 가장 큰 것) vs 적 3d6 · 동점이면 다시 굴림 (적 규칙 v5 · v8)
+   * ------------------------------------------------------------- */
+  const CHK = { 육체: ['분노', '우울'], 기술: ['탐식', '오만'], 설득: ['색욕', '허무'], 의지: ['나태', '질투'] };
+  function chkDie(cid, kind) {
+    const sins = CHK[kind]; let best = null;
+    idtOf(cid).skills.forEach((k) => { if (sins.includes(k.sin)) { const d = X.D.SLOT_DIE[k.slot] || 0; if (!best || d > best.d) best = { d, sk: k }; } });
+    return best;
+  }
+  function contest(cid, kind) {
+    const bd = chkDie(cid, kind); let a, e, ad, ed, tries = 0;
+    do { ad = [d6(), d6()]; if (bd) ad.push(rint(1, bd.d)); ed = [d6(), d6(), d6()]; a = ad.reduce((x, y) => x + y, 0); e = ed.reduce((x, y) => x + y, 0); tries++; } while (a === e && tries < 20);
+    return { kind, a, e, ad, ed, ok: a > e, die: bd ? bd.d : 0, sin: bd ? bd.sk.sin : null };
+  }
+  const chkTxt = (r) => `${r.kind} ${r.ad.join('+')}${r.die ? '' : ' (슬롯 주사위 없음)'} = <b>${r.a}</b> vs ${r.ed.join('+')} = ${r.e} → <b class="${r.ok ? 'ok' : 'danger'}">${r.ok ? '성공' : '실패'}</b>`;
+  function fieldSink() {
+    const t = T(); let n = 0;
+    activeAllies().forEach((c) => { n += (ensure(t.al[c]).k.침잠 || 0); });
+    t.en.forEach((u) => { if (u.dead || u.gone) return; u.parts.forEach((p) => { if (!p.broken && p.hp > 0) n += (ensure(p).k.침잠 || 0); }); });
+    return n;
+  }
+  function abxTurn() {
+    const t = T();
+    activeAllies().forEach((c) => { ensure(t.al[c]).forceDef = false; });
+    t.en.forEach((u) => {
+      if (u.dead || u.gone || !u.abx) return;
+      if (u.abx === 'sofa') {   // 나태함은 전염되는 것
+        const pool = activeAllies().filter(canAct); if (!pool.length) return;
+        const cid = pickR(pool), r = contest(cid, '의지');
+        log(`☾ <b>나태함은 전염되는 것</b> — ${nm(cid)} ${chkTxt(r)}${r.ok ? '' : ' · 이번 턴 수비 카드만 사용'}`, r.ok ? 'fx' : 'warn');
+        if (!r.ok) { t.al[cid].forceDef = true; popTxt(`[data-fig="a:${cid}"] .fg-body`, '나태'); }
+      }
+      if (u.abx === 'traveler') {   // 하늘이 어두워지니 · 비가 내릴 모양이구나
+        const fs = fieldSink();
+        if (!u.cloud && fs >= 10) { u.cloud = { since: t.turn }; log(`☁ <b>하늘이 어두워지니</b> — 필드의 침잠 ${fs} · <b>비애의 구름</b>이 생겨났습니다.`, 'warn'); banner('비애의 구름', 'down'); }
+        else if (u.cloud && fs < 10) { u.cloud = null; log(`☁ 필드의 침잠이 ${fs}(으)로 줄어 <b>비애의 구름</b>이 걷혔습니다.`, 'fx'); }
+        if (u.cloud && (t.turn - u.cloud.since) % 2 === 0) {
+          log(`☂ <b>비가 내릴 모양이구나</b> — 전원 의지 · 육체 판정`, 'warn');
+          notes = [];
+          activeAllies().forEach((cid) => {
+            const rs = [contest(cid, '의지'), contest(cid, '육체')], fails = rs.filter((r) => !r.ok).length;
+            log(`└ ${nm(cid)} · ${rs.map(chkTxt).join(' · ')}`, fails ? 'warn' : 'dim');
+            if (fails) giveKw(EA(cid), '침잠', 2 * fails, false);
+          });
+          flushNotes('비', null);
+        }
+      }
+    });
+  }
+  function abxHit(att, tgt, d) {
+    if (!att || !tgt) return;
+    if (att.side === 'e' && att.u.abx === 'sofa' && att.pt.pid === 'body' && d >= 5 && eAlive(tgt)) {   // 움직이지 않는 남자
+      notes = []; giveKw(tgt, '침잠', Math.floor(d / 5), false); flushNotes('움직이지 않는 남자', att);
+    }
+    if (att.side === 'a' && tgt.side === 'e' && tgt.u.abx === 'traveler' && tgt.u.cloud) {   // 우산은 뒤집어졌으나
+      const um = tgt.u.parts.find((q) => q.pid === 'umbrella' && !q.broken && q.hp > 0); const v = um ? Math.floor((ensure(um).k.침잠 || 0) / 2) : 0;
+      if (v > 0 && eAlive(att)) { notes = []; giveKw(att, '침잠', v, false); flushNotes('우산은 뒤집어졌으나', EE(tgt.u, um)); }
+    }
+  }
+  const persuadable = () => { const t = T(); return t.en.find((u) => u.abx === 'sofa' && !u.dead && !u.gone && u.parts.some((q) => q.pid === 'up' && !q.broken && q.hp > 0)); };
+  function paintAbx() {
+    const el = $('#bv-abx'); if (!el) return; const t = T(); const out = [];
+    const pu = persuadable();
+    if (pu && t.phase === 'plan') {
+      const done = t.persuaded === t.turn, can = activeAllies().some((c) => !P(c).dead && chkDie(c, '설득'));
+      out.push(`<button class="abx-btn" data-b="persuade" ${done || busy || !can ? 'disabled' : ''} title="설득(색욕·허무) 2d6 + 슬롯 주사위 vs 3d6 — 성공하면 일어난 남자는 스스로 알이 됩니다">
+        <span class="mono">PERSUADE</span><b>설득 판정</b><i>${done ? '이번 턴 시도함' : !can ? '색욕·허무 스킬 없음' : '턴마다 1번'}</i></button>`);
+    }
+    t.en.forEach((u) => { if (u.abx === 'traveler' && !u.dead && !u.gone) { const fs = fieldSink(); out.push(`<div class="abx-cloud ${u.cloud ? 'on' : ''}" title="필드 전체 침잠 합이 10 이상이면 턴 시작에 비애의 구름 생성"><b>${u.cloud ? '☁ 비애의 구름' : '☁ 맑음'}</b><span class="mono">필드 침잠 ${fs} / 10</span></div>`); } });
+    el.innerHTML = out.join('');
+  }
+  async function persuade() {
+    const t = T(), u = persuadable(); if (!u || t.persuaded === t.turn || t.phase !== 'plan') return;
+    const rs = activeAllies().filter((c) => !P(c).dead).map((c) => ({ c, bd: chkDie(c, '설득') })).filter((x) => x.bd).sort((a, b2) => b2.bd.d - a.bd.d);
+    if (!rs.length) return X.toast('설득(색욕·허무) 스킬을 가진 수감자가 전장에 없어요.', 'warn');
+    const pick = await X.modal({ label: 'PERSUADE · 설득', title: '누가 일어난 남자를 설득할까요?', wide: true,
+      body: `<p>설득 = <b>색욕 · 허무</b> 스킬. <span class="mono small">2d6 + 슬롯 주사위 (1스킬 d4 · 2스킬/수비 d6 · 3스킬 d8) vs 3d6</span> · 동점이면 다시 굴림 · <b>턴마다 1번</b></p><p class="dim small">성공하면 일어난 남자는 스스로 알이 되어 전투에서 승리합니다.</p>`,
+      buttons: rs.map((x, i) => ({ label: `${X.CH[x.c].short || X.CH[x.c].name} · ${x.bd.sk.sin} d${x.bd.d}`, value: x.c, cls: i === 0 ? 'primary' : 'ghost' })).concat([{ label: '취소', value: null, cls: 'ghost' }]) });
+    if (!pick || t.persuaded === t.turn) return;
+    t.persuaded = t.turn;
+    const r = contest(pick, '설득');
+    log(`✧ <b>설득 판정</b> — ${nm(pick)} ${chkTxt(r)}`, r.ok ? 'kill' : 'warn');
+    X.save();
+    await X.modal({ label: r.ok ? 'SUCCESS' : 'FAILED', title: r.ok ? '남자는 스스로 알이 되었다.' : '남자는 대답하지 않는다.',
+      body: `<p class="mono">${nm(pick)} · ${r.ad.join(' + ')} = <b>${r.a}</b> &nbsp;vs&nbsp; 일어난 남자 · ${r.ed.join(' + ')} = <b>${r.e}</b></p><p>${r.ok ? '설득에 성공했습니다. 전투에서 승리합니다.' : '설득에 실패했습니다. 다음 턴에 다시 시도할 수 있어요.'}</p>`,
+      buttons: [{ label: '확인', value: true, cls: 'primary' }] });
+    if (!r.ok) { paintAll(); return; }
+    u.gone = true; t.result = 'win'; log(`<b>${X.esc(u.name)}</b> — 스스로 알이 되었습니다.`, 'kill'); log('VICTORY', 'turn'); X.save(); paintAll();
+    busy = true; banner('VICTORY', 'win big'); sfx('win'); await wait(1100); busy = false; return X.battleWin();
+  }
   function allyDie(cid) {
     const p = P(cid); if (p.dead) return; p.dead = true; p.hp = 0;
     log(`<b>${nm(cid)}</b> 사망 — 전장의 생존 아군 SP ${X.R.deathSp}`, 'kill');
@@ -642,11 +746,11 @@
   function strike(ctx, r, tgt, src, o = {}) {
     const hp0 = hitPhase(ctx, r, tgt, true);
     const res = hurt(tgt, r.v, o.mul || mulOf(tgt, ctx.sk), src, { extra: hp0.extra, rupt: hp0.rupt, minus: o.minus || 0 });
-    flushNotes('적중', ctx.me);
+    flushNotes('적중', ctx.me); abxHit(ctx.me, tgt, res.d);
     const w = (Number(ctx.sk.weight) || 1) + ((ctx.plan && ctx.plan.wUp) || 0);
     if (w > 1 && !o.noWeight) {
       const list = ctx.me.side === 'a' ? nearEnemies(tgt.u.uid, w).map(({ u, pt }) => EE(u, pt)) : nearAllies(tgt.cid, w).map(EA);
-      list.forEach((wt) => { if (!eAlive(wt)) return; const ex = hitPhase(ctx, r, wt, false); const rr = hurt(wt, r.v, mulOf(wt, ctx.sk), '└ 가중치', { extra: ex.extra, rupt: ex.rupt }); flushNotes('가중치 적중', ctx.me); if (rr.died) res.died = true; });
+      list.forEach((wt) => { if (!eAlive(wt)) return; const ex = hitPhase(ctx, r, wt, false); const rr = hurt(wt, r.v, mulOf(wt, ctx.sk), '└ 가중치', { extra: ex.extra, rupt: ex.rupt }); flushNotes('가중치 적중', ctx.me); abxHit(ctx.me, wt, rr.d); if (rr.died) res.died = true; });
     }
     return res;
   }
@@ -679,6 +783,7 @@
         <svg class="bv-arrows" id="bv-arrows"></svg>
         <div class="bv-field" id="bv-field"></div>
         <div class="bv-ticker" id="bv-ticker"></div>
+        <div class="bv-abx" id="bv-abx"></div>
         <div class="bv-intel" id="bv-intel" hidden></div>
         <div class="bv-wish" id="bv-wish" hidden></div>
         <div class="bv-cinema" id="bv-cinema"></div>
@@ -719,7 +824,7 @@
   }
   function paintAll() {
     fitStage();
-    paintField(); paintHands(); paintTimeline(); paintSins(); paintTicker(); paintHint(); paintLog(); paintLantern();
+    paintField(); paintHands(); paintTimeline(); paintSins(); paintTicker(); paintHint(); paintLog(); paintLantern(); paintAbx();
     const tn = $('#bv-turn'); if (tn) tn.textContent = T().turn;
     requestAnimationFrame(drawArrows);
   }
@@ -856,8 +961,8 @@
       const inc = t.acts.filter((x) => x.target === cid && !x.done && !isDef(x.sk)).length;
       const egs = p.dead ? [] : egosOf(cid), egoOn = egoTab.has(cid) && egs.length;
       const anyEgo = egs.some((sk) => egoCheck(cid, sk).ok);
-      const cards = p.dead ? '<div class="hd-ko mono">K.I.A.</div>' : egoOn ? egs.map((sk) => egoCard(cid, sk, act, pl)).join('') : a.hand.concat(['D']).map((slot) => card(cid, slot, act, pl)).join('');
-      let planTxt = act ? '카드를 고르세요' : p.dead ? '' : staggered(a) ? '흐트러짐 — 행동 불가' : '패닉 — 행동 불가';
+      const cards = p.dead ? '<div class="hd-ko mono">K.I.A.</div>' : egoOn ? egs.map((sk) => egoCard(cid, sk, act, pl)).join('') : a.hand.concat(['D']).map((slot) => card(cid, slot, act && (!a.forceDef || slot === 'D'), pl)).join('');
+      let planTxt = act ? (a.forceDef ? '<b class="k def">나태함 전염</b> 수비 카드만 쓸 수 있어요' : '카드를 고르세요') : p.dead ? '' : staggered(a) ? '흐트러짐 — 행동 불가' : '패닉 — 행동 불가';
       if (pl) {
         const egoTag = isEgo(pl.slot) ? `<b class="k ego">E.G.O.</b> ` : '';
         if (pl.kind === 'one') planTxt = `${egoTag}<b class="k one">➹ 일방</b> ${X.esc(unit(pl.uid).name)}${unit(pl.uid).parts.length > 1 ? '·' + X.esc(part(pl.uid, pl.pid).name) : ''}`;
@@ -1086,6 +1191,7 @@
       if (k === 'help') return help();
       if (k === 'sfx') { SFX.toggle(); btn.classList.toggle('off', !SFX.on); btn.textContent = SFX.on ? '♪' : '♪̸'; return; }
       if (busy) return;
+      if (k === 'persuade') return persuade();
       if (k === 'go') resolveTurn();
       if (k === 'auto') { autoPlan(); paintAll(); }
       return;
@@ -1102,7 +1208,7 @@
     const un = e.target.closest('[data-unplan]'); if (un) { delete T().plans[un.dataset.unplan]; X.save(); paintAll(); return; }
     const cd = e.target.closest('[data-card]');
     if (cd && cd.classList.contains('lack')) { const [cid, slot] = cd.dataset.card.split('|'); const chk = egoCheck(cid, skillOf(cid, slot)); X.toast(`${skillOf(cid, slot).name} — ${chk.why.join(' · ')}`, 'warn'); showCard(cid, slot); return; }
-    if (cd) { const [cid, slot] = cd.dataset.card.split('|'); sel = sel && sel.cid === cid && sel.slot === slot ? null : { cid, slot }; selM = null; sfx('ui'); paintAll(); return; }
+    if (cd) { const [cid, slot] = cd.dataset.card.split('|'); if (T().al[cid].forceDef && slot !== 'D') { X.toast('나태함 전염 — 이번 턴은 수비 카드만 쓸 수 있어요.', 'warn'); return; } sel = sel && sel.cid === cid && sel.slot === slot ? null : { cid, slot }; selM = null; sfx('ui'); paintAll(); return; }
     const ad = e.target.closest('[data-adie]');
     if (ad) { const cid = ad.dataset.adie; if (canAct(cid)) { sel = sel && sel.cid === cid ? null : { cid, slot: (T().plans[cid] || {}).slot || T().al[cid].hand[0] }; paintAll(); } return; }
     const chip = e.target.closest('[data-aid]');
@@ -1133,6 +1239,7 @@
     activeAllies().filter(canAct).forEach((cid) => {
       if (t.plans[cid]) return;
       const a = t.al[cid];
+      if (a.forceDef) { const ac = t.acts.find((x) => x.target === cid && !isDef(x.sk) && !x.done && !Object.values(t.plans).some((pl) => pl.aid === x.aid)); if (ac) t.plans[cid] = { slot: 'D', kind: 'def', aid: ac.aid }; return; }
       const mine = t.acts.filter((x) => x.target === cid && !isDef(x.sk) && !x.done && !Object.values(t.plans).some((pl) => pl.aid === x.aid));
       if (mine.length) {
         const ac = mine[0];
