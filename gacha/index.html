@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="../lc-bridge.js?v=c3-1227e"></script>
-<script src="../lc-assets.js?v=c3-1227e"></script>
+<script src="../lc-bridge.js?v=c3-1227f"></script>
+<script src="../lc-assets.js?v=c3-1227f"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lectern Company — 거울 뽑기</title>
@@ -608,8 +608,8 @@ html.lc-embed header .brand:hover b{color:#d9b878}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="catalog.js?v=c3-1227e"></script>
-<script src="skills.js?v=c3-1227e"></script>
+<script src="catalog.js?v=c3-1227f"></script>
+<script src="skills.js?v=c3-1227f"></script>
 <script>
 "use strict";
 /* =========================================================
@@ -701,7 +701,9 @@ function rnd(){ const a=new Uint32Array(2); crypto.getRandomValues(a); return (a
 function newId(p){ return p+'_'+Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36); }
 
 /* 아이템 표시용 */
-function itemImg(it){ if(!it) return null; return it.img||null; }
+function itemImg(it){ if(!it) return null; if(it.img) return it.img;
+  /* 기록(DB)에 이미지가 비어 있어도 catalog.js에 새 이미지가 있으면 그걸 씀(동기화 전에도 보이게) */
+  const c=(window.LC_CATALOG||[]).find(x=>x.id===it.id); return (c&&c.img)||null; }
 function splitName(it){
   const c=CH[it.char]; const n=it.name||'';
   if(c){ for(const k of c.keys){ if(n.endsWith(' '+k)) return {af:n.slice(0,-(k.length)).trim(), nm:k}; } }
