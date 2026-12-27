@@ -141,6 +141,8 @@
     if (!trig || trig === 'x') return [{ trig: 'x', act: 'text', src }];
     const next = /다음\s*턴/.test(s);
     if (/「비애의\s*구름」/.test(s) && /존재할\s*경우/.test(s)) cond = { type: 'cloud' };   // 빗속의 나그네
+    else if (/침잠의\s*효과가\s*발동/.test(s)) cond = { type: 'flag', k: 'sinkFx' };   // 비티: 이 스킬로 침잠 고정이 일어났으면
+    else if (/본인보다\s*속도가\s*느린\s*대상/.test(s)) cond = { type: 'tgtSlower' };
     else if ((m = s.match(/(대상|상대)(?:에게|의)\s*(침잠|호흡|출혈|화상|진동|파열)\s*(?:이|가)\s*있을\s*경우/))) cond = { type: 'kwHas', k: m[2] };
     else if ((m = s.match(/전\s*턴과\s*(같은|다른)\s*대상/))) cond = { type: 'prevTgt', same: m[1] === '같은' };   // 키클롭스: 전 턴 대상 비교
     else if (/흐트러지거나|흐트러짐\s*상태가\s*되거나/.test(s)) cond = { type: 'stagKill' };
@@ -163,6 +165,8 @@
       body = body.replace(m[0], '');
     }
     if ((m = body.match(/잃은\s*(?:HP|체력)\s*÷\s*(\d+)\s*(?:만큼\s*)?추가\s*(?:피해|데미지)\s*\(?\s*최대\s*(\d+)/))) { ops.push({ act: 'dmgLost', div: +m[1], cap: +m[2] }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/(?:자신의\s*)?(\d+)\s*코인\s*(뒷면|앞면)\s*고정/))) { ops.push({ act: 'fixFace', i: +m[1] - 1, face: m[2] === '뒷면' ? 'T' : 'H' }); body = body.replace(m[0], ''); }
+    if ((m = body.match(/\+\s*속도\s*차이\s*\(\s*최대\s*(\d+)\s*\)\s*만큼/))) { ops.push({ act: 'kwSpd', k: (body.match(/(침잠|출혈|파열|화상|진동)/) || [])[1] || '침잠', cap: +m[1] }); body = body.replace(m[0], ''); }
     if ((m = body.match(/가중치\s*(\d+)\s*증가/) || body.match(/가중치\s*\+\s*(\d+)/))) { ops.push({ act: 'wUp', n: +m[1] }); body = body.replace(m[0], ''); }
     if ((m = body.match(/(?:자신|본인)의\s*(침잠|출혈|파열|화상|진동|호흡)[을를]?\s*모두\s*없앤\s*후\s*,?\s*없앤\s*수\s*만큼\s*추가\s*(?:데미지|피해)/))) { ops.push({ act: 'dmgSelfAll', k: m[1] }); body = body.replace(m[0], ''); }
     if ((m = body.match(/(대상의|상대의)\s*(침잠|출혈|파열|화상|진동)\s*(?:수치)?\s*만큼\s*(침잠|출혈|파열|화상|진동)\s*부여/))) { ops.push({ act: 'kwBy', from: m[2], k: m[3] }); body = body.replace(m[0], ''); }
@@ -449,6 +453,13 @@
     }
   }
   /* ═════════════ 에고 기프트 (획득하면 전투에 자동 적용 · 전투 규칙 10) ═════════════ */
+  function spdOf(e, sk) {   // 이번 턴 속도 (아군: 속도 주사위 · 적: 그 스킬의 행동권 속도)
+    if (!e) return null;
+    if (e.side === 'a') return (T().al[e.cid] || {}).speed ?? null;
+    const acts = T().acts.filter((x) => x.uid === e.u.uid && x.pid === e.pt.pid);
+    const a = (sk && acts.find((x) => x.sk === sk)) || acts[0];
+    return a ? a.speed : null;
+  }
   const hasG = (id) => !!(X && X.run && (X.run.gifts || []).includes(id));
   function giftKw(src, e, k, n) {
     if (e.side === 'a') {   // 받는 쪽 (아군)
@@ -516,6 +527,8 @@
       if (!pv || pv.turn !== T().turn - 1 || !now) return false;
       return c.same ? pv.key === now : pv.key !== now;
     }
+    if (c.type === 'flag') return !!(ctx.plan && ctx.plan[c.k]);
+    if (c.type === 'tgtSlower') { const a = spdOf(ctx.me, ctx.sk), b = ctx.tgt ? spdOf(ctx.tgt) : null; return a != null && b != null && b < a; }
     if (c.type === 'cloud') { const u = ctx.me.side === 'e' ? ctx.me.u : null; return !!(u && u.cloud); }
     if (c.type === 'kwHas') return !!(ctx.tgt && (ctx.tgt.o.k[c.k] || 0) > 0);
     if (c.type === 'spSelf') { const sp = eSp(ctx.me); return sp != null && (c.op === 'gte' ? sp >= c.n : sp <= c.n); }
@@ -537,6 +550,8 @@
       case 'dmgLost': if (ctx.phase === 'hit') { const mx = me.side === 'a' ? X.maxHp(me.cid) : me.pt.max; ctx.extra += Math.min(op.cap, Math.floor((mx - eHp(me)) / op.div)); } break;
       case 'burst': if (tg && eAlive(tg)) burst(tg); break;
       case 'dmg': if (ctx.phase === 'hit') ctx.extra += op.n; break;
+      case 'fixFace': if (ctx.plan && ctx.plan.faces[op.i] !== undefined && ctx.plan.faces[op.i] !== 'X') { ctx.plan.faces[op.i] = op.face; if (op.face === 'T') ctx.plan.sinkFx = true; notes.push(`${op.i + 1}코인 ${op.face === 'T' ? '뒷면' : '앞면'} 고정`); } break;
+      case 'kwSpd': if (tg && eAlive(tg)) { const a = spdOf(me, ctx.sk), b = spdOf(tg); const n = a != null && b != null ? Math.min(op.cap, Math.max(0, a - b)) : 0; if (n > 0) { notes.push(`속도 차이 +${n}`); giveKw(tg, op.k, n, false, me); } } break;
       case 'dmgSelfAll': if (ctx.phase === 'hit') { const v = me.o.k[op.k] || 0; if (v > 0) { ctx.extra += v; me.o.k[op.k] = 0; notes.push(`${op.k} ${v} 없앰 → 추가 ${v}`); } } break;
       case 'dmgBy': if (ctx.phase === 'hit') { const s = op.of === 'self' ? me : tg; if (s) ctx.extra += s.o.k[op.k] || 0; } break;
       case 'convert': if (tg) { const k = tg.o.k; if (k.침잠) { k.출혈 = (k.출혈 || 0) + k.침잠; kwPop(tg, `침잠→출혈 ${k.침잠}`, KW.출혈.c); notes.push(`침잠 ${k.침잠}→출혈 (${eName(tg)})`); k.침잠 = 0; } } break;
