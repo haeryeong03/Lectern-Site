@@ -116,7 +116,7 @@ window.MD_DATA = (function () {
     { id: 'g_pillow', name: '구긴 베개', fx: '우울 3공명 시 나머지 7종 죄악 재화 각 +1', from: 'E07', kw: '공명', img: 'img/gift/g18.webp', glyph: 'pillow' },
     { id: 'g_remote', name: '부서진 리모콘', fx: '나태 스킬 사용시 보호 2 얻음', from: 'E08', kw: '보호', img: 'img/gift/g19.webp', glyph: 'remote' },
     { id: 'g_umbrella', name: '뒤집힌 우산', fx: '받는 침잠 −1 · 주는 침잠 +1', from: 'E09', kw: '침잠', img: 'img/gift/g20.webp' },
-    { id: 'g_glare', name: '도식화된 흘김', fx: '효과 대기 (자료 받는 대로 반영)', from: 'E10', kw: '대기', img: 'img/gift/g21.webp' },
+    { id: 'g_glare', name: '도식화된 흘김', fx: '일방공격 시 코인 위력 +1', from: 'E10', kw: '일방 공격', img: 'img/gift/g21.webp' },
     // 상점 기프트
     { id: 'g_zwei', name: '츠바이 핸더', fx: '수비 스킬을 사용할 때 수비 위력 증가 +1', shop: 50, kw: '수비', img: 'img/gift/g13.webp' },
     { id: 'g_wrench', name: '점검 랜치', fx: '충전을 소모하는 스킬이 적중하면 충전 2 얻음', shop: 50, kw: '충전', img: 'img/gift/g10.webp' },

@@ -410,14 +410,15 @@
   function roll(sk, pl) {
     const coins = pl.faces.map((f) => (f === 'X' ? null : f === 'H' ? true : f === 'T' ? false : Math.random() < 0.5));
     const heads = coins.filter((c) => c === true).length;
-    return { coins, fixed: pl.faces.slice(), v: Math.max(0, sk.base + heads * sk.cp + pl.bonus), base: sk.base + pl.bonus, cp: sk.cp };
+    const cp = sk.cp + (pl.cpUp || 0);
+    return { coins, fixed: pl.faces.slice(), v: Math.max(0, sk.base + heads * cp + pl.bonus), base: sk.base + pl.bonus, cp };
   }
   function distP(sk, pl) {
     const free = pl.faces.filter((f) => f === null).length, fh = pl.faces.filter((f) => f === 'H').length;
     const m = new Map(); let c = 1;
     for (let k = 0; k <= free; k++) {
       if (k > 0) c = (c * (free - k + 1)) / k;
-      const v = Math.max(0, sk.base + (fh + k) * sk.cp + pl.bonus);
+      const v = Math.max(0, sk.base + (fh + k) * (sk.cp + (pl.cpUp || 0)) + pl.bonus);
       m.set(v, (m.get(v) || 0) + c / 2 ** free);
     }
     return m;
@@ -1624,6 +1625,7 @@
     if (isEgo(pl.slot)) await egoCut(cid, sk);
     const A = EA(cid), E = EE(u, pt);
     const ca = begin(A, sk, E, { idt: idtOf(cid).id, slot: pl.slot });
+    if (hasG('g_glare')) { ca.plan.cpUp = (ca.plan.cpUp || 0) + 1; log(`└ ✦ <b>${nm(cid)}</b> <span class="fxk">기프트</span> <span class="gft">도식화된 흘김</span> 일방 공격 · 코인 위력 +1`, 'fx'); }   // 일방공격 시 코인 위력 +1
     const d = T().acts.find((x) => x.uid === u.uid && x.pid === pt.pid && isDef(x.sk) && !x.done && !staggered(pt) && !u.panic);
     const ar = roll(sk, ca.plan);
     lunge(`[data-fig="a:${cid}"]`, 'r');
