@@ -114,7 +114,7 @@ window.MD_DATA = (function () {
     { id: 'g_wax', name: '밀랍 금화', fx: '탐식 스킬을 사용하면 사용자 SP +5', from: 'E05', kw: 'SP', img: 'img/gift/g07.webp' },
     { id: 'g_aed', name: '고장난 제세동기', fx: '출혈을 부여할 때 대상의 출혈이 8 이상이면 화상 2 추가 부여', from: 'E06', kw: '출혈 · 화상', img: 'img/gift/g03.webp' },
     { id: 'g_pillow', name: '구긴 베개', fx: '우울 3공명 시 나머지 7종 죄악 재화 각 +1', from: 'E07', kw: '공명', img: 'img/gift/g18.webp', glyph: 'pillow' },
-    { id: 'g_remote', name: '부서진 리모콘', fx: '나태 스킬 사용시 보호 2 얻음', from: 'E08', kw: '보호', glyph: 'remote' },
+    { id: 'g_remote', name: '부서진 리모콘', fx: '나태 스킬 사용시 보호 2 얻음', from: 'E08', kw: '보호', img: 'img/gift/g19.webp', glyph: 'remote' },
     // 상점 기프트
     { id: 'g_zwei', name: '츠바이 핸더', fx: '수비 스킬을 사용할 때 수비 위력 증가 +1', shop: 50, kw: '수비', img: 'img/gift/g13.webp' },
     { id: 'g_wrench', name: '점검 랜치', fx: '충전을 소모하는 스킬이 적중하면 충전 2 얻음', shop: 50, kw: '충전', img: 'img/gift/g10.webp' },
