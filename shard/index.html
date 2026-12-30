@@ -12,7 +12,7 @@
     if(!t){ try{ t=(JSON.parse(localStorage.getItem('lc-lobby-prefs')||'{}').theme); }catch(e){} }
     document.documentElement.dataset.theme = (t==='light')?'light':'dark'; })();
 </script>
-<script src="../lc-bridge.js?v=c3-1228i"></script>
+<script src="../lc-bridge.js?v=c3-1231a"></script>
 <style>
 :root{
   --serif-en:'Cormorant Garamond','Noto Serif KR',serif; --serif-kr:'Noto Serif KR','Cormorant Garamond',serif;
@@ -301,7 +301,7 @@ const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const CHARS=[['01','몽현','#8E7CC3'],['02','클라라','#FFE599'],['03','주제','#D9D9D9'],['04','나나시','#CC0000'],['05','제르맹','#E69138'],
   ['06','백령','#6AA84F'],['07','재스','#741B47'],['08','핀헤드','#009874'],['09','예브게니','#00FFFF'],['11','알름','#0B5394']];
 const symOf=id=>`../img/symbol/no${id}.webp`;
-const SINS=[['분노','#E0353F'],['색욕','#F28A24'],['나태','#D9A912'],['탐식','#7FB241'],['우울','#3FA7D6'],['오만','#4F7FE8'],['허무','#8f8a7e']];
+const SINS=[['분노','#E0353F'],['색욕','#F28A24'],['나태','#D9A912'],['탐식','#7FB241'],['우울','#3FA7D6'],['오만','#4F7FE8'],['질투','#9B6FCC'],['허무','#8f8a7e']];
 
 const GAMES=[
   {id:'memory', n:'1', name:'기억의 회랑', kind:'간단', desc:'카드 짝 8쌍 · 20회 안에 모두 맞추기'},
@@ -462,13 +462,13 @@ memory(board,run){
 /* 2 양문 맞추기 — 원판 3개, 기회 3번 */
 lock(board,run){
   const target=Array.from({length:3},()=>SINS[rnd(SINS.length)]);
-  const pos=[rnd(7),rnd(7),rnd(7)], done=[false,false,false]; let cur=0, chances=3;
+  const pos=[rnd(SINS.length),rnd(SINS.length),rnd(SINS.length)], done=[false,false,false]; let cur=0, chances=3;
   const speed=[170,150,130];
   board.innerHTML=`<div class="row" id="lk-t"><span class="pill">목표</span>${target.map(s=>sinEl(s,'sm')).join('')}</div>
     <div class="row" id="lk-d"></div><button class="choice" id="lk-b">멈추기</button>`;
   const draw=()=>{ $('#lk-d').innerHTML=pos.map((p,i)=>`<div class="disc ${done[i]?'lock':i===cur?'cur':''}">${sinEl(SINS[p])}</div>`).join('');
     run.msg(cur<3?`기회 <b>${chances}</b> / 3 · ${cur+1}번째 원판을 <b>${target[cur][0]}</b>에 멈추세요`:'<b>세 문양을 모두 맞췄습니다</b>'); };
-  const spin=i=>{ const t=setInterval(()=>{ if(done[i]||run.over) return clearInterval(t); pos[i]=(pos[i]+1)%7; draw(); },speed[i]); run.cleanup.push(()=>clearInterval(t)); };
+  const spin=i=>{ const t=setInterval(()=>{ if(done[i]||run.over) return clearInterval(t); pos[i]=(pos[i]+1)%SINS.length; draw(); },speed[i]); run.cleanup.push(()=>clearInterval(t)); };
   [0,1,2].forEach(spin); draw();
   const stop=()=>{ if(run.over) return;
     if(SINS[pos[cur]][0]===target[cur][0]){ done[cur]=true; SFX.ok(); cur++; if(cur===3){ draw(); return run.after(300,()=>run.end(true)); } }
@@ -527,7 +527,7 @@ order(board,run){
   const lens=[3,4,5]; let r=0, seq=[], inp=0, accept=false, it=null;
   board.innerHTML=`<div class="row" id="od-s" style="min-height:64px"></div><div class="pad" id="od-p">${SINS.map((s,i)=>`<span class="sin dim" data-s="${i}" style="--c:${s[1]}">${s[0]}</span>`).join('')}</div>`;
   const pad=$('#od-p');
-  const show=async()=>{ accept=false; seq=Array.from({length:lens[r]},()=>rnd(7)); inp=0;
+  const show=async()=>{ accept=false; seq=Array.from({length:lens[r]},()=>rnd(SINS.length)); inp=0;
     run.msg(`라운드 <b>${r+1}</b> / 3 · 순서를 기억하세요`); $('#od-s').innerHTML='';
     await sleep(500);
     for(const k of seq){ if(run.over) return; const el=pad.children[k]; el.classList.remove('dim'); el.classList.add('lit'); tone(330+k*70,.25);
@@ -568,7 +568,7 @@ dice(board,run){
 },
 /* 7 저울 맞추기 — 추 5개, 되돌리기 1회 */
 scale(board,run){
-  const ws=Array.from({length:5},()=>({w:1+rnd(3),s:SINS[rnd(7)]}));
+  const ws=Array.from({length:5},()=>({w:1+rnd(3),s:SINS[rnd(SINS.length)]}));
   let tgt=ws.reduce((d,x)=>d+(rnd(2)?x.w:-x.w),0); if(tgt<0) tgt=-tgt;   // 정답이 있는 목표 (왼쪽이 더 무거운 차이)
   const placed=[]; let undo=1;
   board.innerHTML=`<div class="row"><span class="pill ok">목표 · 왼쪽이 ${tgt===0?'오른쪽과 같게':tgt+' 더 무겁게'}</span><span class="pill" id="sc-u">되돌리기 1</span></div>
