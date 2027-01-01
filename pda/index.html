@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="../lc-bridge.js?v=c3-1231a"></script>
-<script src="../lc-assets.js?v=c3-1231a"></script>
+<script src="../lc-bridge.js?v=c3-0102a"></script>
+<script src="../lc-assets.js?v=c3-0102a"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lectern Company — 사내 회선</title>
@@ -723,7 +723,7 @@ const NPC_DEPTS = [
   ['LCCB','LCCB',['사만다','맥시멈']],
   ['LCD 현장 추리팀','LCD·현장',['엘리시아','테네브리스','리카온','이안','실비아']],
   ['LCD 현상 풀이팀','LCD·풀이',['시아모어','클레어','영 노','데이지 뷰케넌','쿠노']],
-  ['LCE','LCE',['레베카 대처','김유영','권은화','미백','리차드 엘랑','베르테르','카나레 데레사','레니나 크라운','릴리 슈나이더','태백&장산']],
+  ['LCE','LCE',['레베카 대처','김유영','권은화','미백','리차드 엘랑','카나레 데레사','레니나 크라운','릴리 슈나이더','태백&장산']],
 ];
 NPC_DEPTS.forEach(([dep,badge,list],di)=>list.forEach((n,i)=>SEED_CHARS['npc_'+n]={name:n,badge,dept:dep,kind:'npc',aff:badge.split('·')[0],order:di*100+i}));
 const LCB_ORDER=['no01','no02','no03','no04','no05','no06','no07','no08','no09','no10','no11','huck','jamie'];
@@ -735,6 +735,9 @@ function lcbOrder(){ return [...LCB_ORDER.filter(k=>C[k]), ...Object.keys(C).fil
    ════════════════════════════════════════════════ */
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), db=firebase.database(), TS=firebase.database.ServerValue.TIMESTAMP;
+/* 사이트에서 뺀 인물 — 데이터베이스에 기록이 남아 있어도 PDA 어디에도 보이지 않음 (2027-01-02: 베르테르) */
+const RETIRED_CHARS = ['npc_베르테르'];
+const dropRetired = (o) => { RETIRED_CHARS.forEach((k) => delete o[k]); return o; };
 let C = {...SEED_CHARS};                 // characters (DB 값으로 덮어씀)
 const S = { uid:null, me:null, users:{}, presence:{}, members:{}, waiting:{}, gameDate:'984-02-07', msgs:new Map(), connected:false,
             msgLoaded:false, oldestTs:null, hasOlder:false };
@@ -880,7 +883,7 @@ function start(){
   ui.sender=myChars()[0]||(isGM()?'GM':null);
   // 개인 설정
   db.ref('prefs/'+S.uid).once('value').then(s=>{ if(s.val()){ Object.assign(ui.set,s.val()); applySet(); } }).catch(()=>{});
-  listen(db.ref('characters'),'value',s=>{ if(s.val()) C={...SEED_CHARS,...s.val()}; Object.keys(C).forEach(k=>{ if(C[k]&&C[k].sym) SYM[k]=C[k].sym; }); ready.chars=true; refreshAll(); if(typeof renderPeople==='function') renderPeople(); });
+  listen(db.ref('characters'),'value',s=>{ if(s.val()) C=dropRetired({...SEED_CHARS,...s.val()}); Object.keys(C).forEach(k=>{ if(C[k]&&C[k].sym) SYM[k]=C[k].sym; }); ready.chars=true; refreshAll(); if(typeof renderPeople==='function') renderPeople(); });
   listen(db.ref('settings/gameDate'),'value',s=>{ S.gameDate=s.val()||S.gameDate; ready.date=true; $('#hudDate').textContent=fmtDate(S.gameDate); $('#topDate').textContent=`984년 · 회선 일자 ${fmtDate(S.gameDate)}`; if(ui.tab==='vMembers') renderMembers(); });
   listen(db.ref('users'),'value',s=>{ S.users=s.val()||{}; const mine=S.users[S.uid]; if(!mine){ auth.signOut(); return; } const changed=JSON.stringify(mine)!==JSON.stringify(S.me); S.me=mine; if(changed){ $('#acctName').textContent=label(); if(!myChars().includes(ui.sender) && ui.sender!=='GM') ui.sender=myChars()[0]||(isGM()?'GM':null); renderSender(); applySet(); } renderAdmin(); updateOnline(); });
   listen(db.ref('presence'),'value',s=>{ S.presence=s.val()||{}; updateOnline(); if(ui.tab==='vMembers') renderMembers(); });
